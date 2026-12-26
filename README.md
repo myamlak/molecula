@@ -25,6 +25,9 @@ anharmonic vibrational evaluation. It has no runtime dependency on qcx.
 The molecule and CSR connectivity targets require only a C++23 standard library
 implementation. Eigen3 is needed only for mass and symmetry; Boost.Graph is
 needed only for the optional adapter. The optional components are off by default.
+The NWChem basis/ECP parser has its own option and takes caller-supplied text,
+file paths or directories; the basis corpus is a separate data package and is
+not required to build or test the parser.
 
 ```sh
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
@@ -43,8 +46,13 @@ cmake --build build-opt --parallel
 ctest --test-dir build-opt --output-on-failure
 ```
 
-The Boost adapter requires connectivity; the symmetry and basis-set options are
-reserved for later releases.
+The Boost adapter requires connectivity; the symmetry option is reserved for a
+later release. Enable the basis/ECP parser with
+`-DMOLECULA_BUILD_BASISSET=ON`. To exercise the locale-independent
+numeric-parser fallback on a standard library that provides floating-point
+`std::from_chars`, configure a second build with
+`-DMOLECULA_FORCE_FLOAT_FALLBACK=ON`; the comma-decimal locale test runs where
+such a locale is installed and skips cleanly elsewhere.
 
 Core-only configuration with no Eigen or Boost (the standard-library connectivity
 core remains enabled):
