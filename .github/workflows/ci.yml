@@ -125,8 +125,9 @@ jobs:
         run: >
           cmake -S . -B build-core -G Ninja -DCMAKE_BUILD_TYPE=Release
           -DMOLECULA_BUILD_TESTS=ON -DMOLECULA_WARNINGS_AS_ERRORS=ON
-          -DMOLECULA_BUILD_MASS=OFF -DMOLECULA_BUILD_SYMMETRY=OFF
-          -DMOLECULA_BUILD_BASISSET=OFF -DMOLECULA_BUILD_BOOST_ADAPTER=OFF
+          -DMOLECULA_BUILD_MASS=OFF -DMOLECULA_BUILD_CONNECTIVITY=ON
+          -DMOLECULA_BUILD_SYMMETRY=OFF -DMOLECULA_BUILD_BASISSET=OFF
+          -DMOLECULA_BUILD_BOOST_ADAPTER=OFF
           -DCMAKE_DISABLE_FIND_PACKAGE_Eigen3=TRUE -DCMAKE_DISABLE_FIND_PACKAGE_Boost=TRUE
       - name: Build
         run: cmake --build build-core --parallel 4
@@ -135,13 +136,14 @@ jobs:
       - name: Audit core sources for qcx/backend leaks
         run: |
           if grep -R -n -E 'qcx/|qcx::|boost/|Eigen/' \
-              include/molecula/error.hpp include/molecula/molecule src/molecule; then
+              include/molecula/error.hpp include/molecula/molecule src/molecule \
+              include/molecula/connectivity/connectivity.hpp src/connectivity/connectivity.cpp; then
             echo "core sources mention qcx/Boost/Eigen above"; exit 1
           fi
 
-  # Full optional component build once M1-M3 land; before then this job reports
-  # that no optional component sources exist and exits green without pretending
-  # to have tested them.
+  # Build the optional components whose source directories are present and
+  # install/consume the resulting package. Before any optional source exists,
+  # the job reports that no optional component is present and stays green.
   optional-components:
     name: optional-components
     runs-on: ubuntu-latest
@@ -204,7 +206,7 @@ jobs:
           else
             echo "no basisset component yet; forced fallback skipped"
           fi
-      - name: Report skipped optional stage in M0
+      - name: Report no optional component sources
         if: steps.detect.outputs.present == '0'
         run: echo "No optional component sources yet; optional-components is green as a no-op."
 

@@ -10,15 +10,20 @@ include(CTest)
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 
 option(MOLECULA_BUILD_MASS "Build Eigen-backed mass properties" OFF)
+option(MOLECULA_BUILD_CONNECTIVITY "Build standard-library covalent-radius connectivity" OFF)
 option(MOLECULA_BUILD_SYMMETRY "Build Eigen-backed point-group/SALC support" OFF)
 option(MOLECULA_BUILD_BASISSET "Build the NWChem basis/ECP parser" OFF)
 option(MOLECULA_BUILD_BOOST_ADAPTER "Build the optional Boost.Graph adapter" OFF)
 option(MOLECULA_BUILD_TESTS "Build tests" ON)
 option(MOLECULA_WARNINGS_AS_ERRORS "Treat compiler warnings as errors" OFF)
 
-if (MOLECULA_BUILD_MASS OR MOLECULA_BUILD_SYMMETRY
-    OR MOLECULA_BUILD_BASISSET OR MOLECULA_BUILD_BOOST_ADAPTER)
-    message(FATAL_ERROR "This build provides molecula::molecule only; optional components are not yet available")
+if (MOLECULA_BUILD_SYMMETRY OR MOLECULA_BUILD_BASISSET)
+    message(FATAL_ERROR
+        "MOLECULA_BUILD_SYMMETRY and MOLECULA_BUILD_BASISSET are not yet available")
+endif()
+if (MOLECULA_BUILD_BOOST_ADAPTER AND NOT MOLECULA_BUILD_CONNECTIVITY)
+    message(FATAL_ERROR
+        "MOLECULA_BUILD_BOOST_ADAPTER requires MOLECULA_BUILD_CONNECTIVITY")
 endif()
 
 function(molecula_apply_warnings target)
@@ -47,6 +52,51 @@ molecula_apply_warnings(molecula_molecule)
 set(_molecula_targets molecula_molecule)
 set(_molecula_need_eigen OFF)
 set(_molecula_need_boost OFF)
+
+if (MOLECULA_BUILD_CONNECTIVITY)
+    add_library(molecula_connectivity src/connectivity/connectivity.cpp)
+    add_library(molecula::connectivity ALIAS molecula_connectivity)
+    set_target_properties(molecula_connectivity PROPERTIES EXPORT_NAME connectivity)
+    target_compile_features(molecula_connectivity PUBLIC cxx_std_23)
+    target_include_directories(molecula_connectivity PUBLIC
+        $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+        $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>)
+    target_link_libraries(molecula_connectivity PUBLIC molecula::molecule)
+    molecula_apply_warnings(molecula_connectivity)
+    list(APPEND _molecula_targets molecula_connectivity)
+endif()
+
+if (MOLECULA_BUILD_MASS)
+    find_package(Eigen3 3.4 CONFIG REQUIRED)
+    add_library(molecula_mass src/mass/mass_properties.cpp)
+    add_library(molecula::mass ALIAS molecula_mass)
+    set_target_properties(molecula_mass PROPERTIES EXPORT_NAME mass)
+    target_compile_features(molecula_mass PUBLIC cxx_std_23)
+    target_include_directories(molecula_mass PUBLIC
+        $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+        $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>)
+    target_link_libraries(molecula_mass PUBLIC molecula::molecule Eigen3::Eigen)
+    molecula_apply_warnings(molecula_mass)
+    list(APPEND _molecula_targets molecula_mass)
+    set(_molecula_need_eigen ON)
+endif()
+
+if (MOLECULA_BUILD_BOOST_ADAPTER)
+    find_package(Boost CONFIG REQUIRED COMPONENTS graph)
+    add_library(molecula_connectivity_boost src/connectivity/boost_adapter.cpp)
+    add_library(molecula::connectivity_boost ALIAS molecula_connectivity_boost)
+    set_target_properties(molecula_connectivity_boost
+        PROPERTIES EXPORT_NAME connectivity_boost)
+    target_compile_features(molecula_connectivity_boost PUBLIC cxx_std_23)
+    target_include_directories(molecula_connectivity_boost PUBLIC
+        $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+        $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>)
+    target_link_libraries(molecula_connectivity_boost
+        PUBLIC molecula::connectivity Boost::graph)
+    molecula_apply_warnings(molecula_connectivity_boost)
+    list(APPEND _molecula_targets molecula_connectivity_boost)
+    set(_molecula_need_boost ON)
+endif()
 
 if (MOLECULA_BUILD_TESTS)
     enable_testing()

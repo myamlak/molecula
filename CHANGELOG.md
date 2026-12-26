@@ -9,6 +9,17 @@ All notable changes to `molecula` are recorded here.
 - `molecula::molecule`: standard-library-only atoms, validated Bohr geometry,
   generated periodic-table and isotope data, input-preserving atom order and
   explicit canonical order with both index maps.
+- `molecula::mass`: optional Eigen-backed centre of mass, inertia tensor,
+  principal moments/axes and nuclear repulsion, with finite/in-range
+  linearity-threshold and numerical-failure validation.
+- `molecula::connectivity`: standard-library covalent-radius heuristic and
+  validated CSR adjacency, with finite/non-negative tolerance validation and
+  deterministic sorted, unique, symmetric rows.
+- `molecula::connectivity_boost`: optional Boost.Graph adapter for validated
+  CSR adjacency, built as a separate target from the dependency-free CSR core.
+- `MOLECULA_BUILD_MASS`, `MOLECULA_BUILD_CONNECTIVITY` and
+  `MOLECULA_BUILD_BOOST_ADAPTER` build options, optional-component CI
+  activation and a core-only audit retaining no-Eigen/no-Boost connectivity.
 - Validation of non-finite coordinates and non-finite or negative isotope
   masses, with zero as the only default-isotope sentinel.
 - Installable CMake package, deterministic periodic-table regeneration check and

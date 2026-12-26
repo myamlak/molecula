@@ -14,7 +14,7 @@ JAVADOC_AUTOBRIEF      = YES
 FULL_PATH_NAMES        = NO
 MACRO_EXPANSION        = YES
 EXPAND_ONLY_PREDEF     = YES
-# Header comments are still being filled in during M0; broken links and malformed
+# Header comments are still being filled in; broken links and malformed
 # documentation remain fatal. Tighten to default undocumented warnings later.
 WARN_IF_UNDOCUMENTED   = NO
 QUIET                  = YES
