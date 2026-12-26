@@ -1,0 +1,55 @@
+# Builds the Doxygen reference for each release tag and deploys it to GitHub Pages
+# when Pages is enabled for the repository.
+name: docs
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - name: Install Doxygen 1.18.0 (pinned release)
+        run: |
+          curl -L -sS -o /tmp/doxygen.tar.gz https://github.com/doxygen/doxygen/releases/download/Release_1_18_0/doxygen-1.18.0.linux.bin.tar.gz
+          tar -xzf /tmp/doxygen.tar.gz -C /tmp
+          echo "$(dirname "$(find /tmp/doxygen-1.18.0 -name doxygen -type f | head -1)")" >> "$GITHUB_PATH"
+      - name: Build docs
+        run: |
+          mkdir -p build/doxygen
+          doxygen Doxyfile
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: build/doxygen/html
+      - name: Check Pages availability (skips deploy when Pages is not enabled)
+        id: pages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh api repos/${{ github.repository }}/pages --silent >/dev/null 2>&1; then
+            echo "available=true" >> "$GITHUB_OUTPUT"
+            echo "Pages enabled - deploying."
+          else
+            echo "available=false" >> "$GITHUB_OUTPUT"
+            echo "Pages unavailable - the deploy is skipped; enable Pages in the repository settings."
+          fi
+      - name: Deploy
+        if: steps.pages.outputs.available == 'true'
+        id: deployment
+        uses: actions/deploy-pages@v4

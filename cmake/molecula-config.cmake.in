@@ -1,0 +1,12 @@
+@PACKAGE_INIT@
+
+include(CMakeFindDependencyMacro)
+if (@_molecula_need_eigen@)
+    find_dependency(Eigen3 3.4 CONFIG)
+endif()
+if (@_molecula_need_boost@)
+    find_dependency(Boost CONFIG COMPONENTS graph)
+endif()
+
+include("${CMAKE_CURRENT_LIST_DIR}/moleculaTargets.cmake")
+check_required_components(molecula)

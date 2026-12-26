@@ -1,0 +1,6 @@
+cmake_minimum_required(VERSION 3.27)
+project(molecula_consumer LANGUAGES CXX)
+find_package(molecula 0.1 CONFIG REQUIRED)
+add_executable(molecula-consumer main.cpp)
+target_compile_features(molecula-consumer PRIVATE cxx_std_23)
+target_link_libraries(molecula-consumer PRIVATE molecula::molecule)

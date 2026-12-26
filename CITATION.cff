@@ -1,0 +1,13 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+title: molecula
+version: 0.1.0
+authors:
+  - family-names: Makowski
+    given-names: Marcin
+license: BSD-3-Clause
+repository-code: "https://github.com/myamlak/molecula"
+abstract: >-
+  A standalone C++23 library for molecular geometry, atomic and isotopic data,
+  selected molecular mass and connectivity properties, NWChem basis/ECP data,
+  and point-group/SALC analysis. Optional components use Eigen3 or Boost.Graph.

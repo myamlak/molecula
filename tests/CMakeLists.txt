@@ -1,0 +1,20 @@
+set(_molecula_test_sources
+    molecule_test.cpp
+    elements_test.cpp
+)
+
+add_executable(molecula-tests ${_molecula_test_sources})
+target_link_libraries(molecula-tests PRIVATE
+    molecula::molecule GTest::gtest_main)
+target_compile_features(molecula-tests PRIVATE cxx_std_23)
+molecula_apply_warnings(molecula-tests)
+include(GoogleTest)
+gtest_discover_tests(molecula-tests)
+
+find_package(Python3 COMPONENTS Interpreter QUIET)
+if (Python3_Interpreter_FOUND)
+    add_test(NAME elements-regeneration-deterministic
+        COMMAND ${Python3_EXECUTABLE}
+                ${CMAKE_SOURCE_DIR}/tools/periodic/generate_element_table.py --check
+                ${CMAKE_SOURCE_DIR}/include/molecula/molecule/elements.hpp)
+endif()
