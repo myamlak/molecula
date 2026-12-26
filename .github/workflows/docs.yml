@@ -52,4 +52,4 @@ jobs:
       - name: Deploy
         if: steps.pages.outputs.available == 'true'
         id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
