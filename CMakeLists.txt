@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.27)
-project(molecula VERSION 0.3.0 LANGUAGES CXX)
+project(molecula VERSION 0.4.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -20,9 +20,6 @@ option(MOLECULA_BUILD_TESTS "Build tests" ON)
 option(MOLECULA_FORCE_FLOAT_FALLBACK "Force the locale-independent ParseDouble fallback" OFF)
 option(MOLECULA_WARNINGS_AS_ERRORS "Treat compiler warnings as errors" OFF)
 
-if (MOLECULA_BUILD_SYMMETRY)
-    message(FATAL_ERROR "MOLECULA_BUILD_SYMMETRY is not yet available")
-endif()
 if (MOLECULA_BUILD_BOOST_ADAPTER AND NOT MOLECULA_BUILD_CONNECTIVITY)
     message(FATAL_ERROR
         "MOLECULA_BUILD_BOOST_ADAPTER requires MOLECULA_BUILD_CONNECTIVITY")
@@ -81,6 +78,25 @@ if (MOLECULA_BUILD_MASS)
     molecula_apply_warnings(molecula_mass)
     list(APPEND _molecula_targets molecula_mass)
     set(_molecula_need_eigen ON)
+endif()
+
+if (MOLECULA_BUILD_SYMMETRY)
+    if (NOT MOLECULA_BUILD_MASS)
+        message(FATAL_ERROR "MOLECULA_BUILD_SYMMETRY requires MOLECULA_BUILD_MASS")
+    endif()
+    add_library(molecula_symmetry
+        src/symmetry/detection.cpp
+        src/symmetry/salc.cpp)
+    add_library(molecula::symmetry ALIAS molecula_symmetry)
+    set_target_properties(molecula_symmetry PROPERTIES EXPORT_NAME symmetry)
+    target_compile_features(molecula_symmetry PUBLIC cxx_std_23)
+    target_include_directories(molecula_symmetry PUBLIC
+        $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+        $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>)
+    target_link_libraries(molecula_symmetry
+        PUBLIC molecula::molecule molecula::mass Eigen3::Eigen)
+    molecula_apply_warnings(molecula_symmetry)
+    list(APPEND _molecula_targets molecula_symmetry)
 endif()
 
 if (MOLECULA_BUILD_BOOST_ADAPTER)

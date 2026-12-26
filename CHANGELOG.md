@@ -2,6 +2,18 @@
 
 All notable changes to `molecula` are recorded here.
 
+## [0.4.0] - 2026-12-27
+
+### Added
+
+- `molecula::symmetry`: optional Eigen-backed point-group detection, operation
+  records, Abelian character tables, full-group tables/correlations, and
+  atom-space SALCs of the computational Abelian subgroup, with validated
+  detector options, an exact source geometry/order stamp checked by SALC
+  generation, deterministic serial execution, and the documented `S2n`
+  `2n = 4, 6, 8` and 256-candidate limits. `MOLECULA_BUILD_SYMMETRY` requires
+  `MOLECULA_BUILD_MASS`.
+
 ## [0.3.0] - 2026-12-27
 
 ### Added
