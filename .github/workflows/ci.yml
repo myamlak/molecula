@@ -199,6 +199,9 @@ jobs:
             -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH="$PWD/install-opt"
           cmake --build build-consumer-opt
           test "$(./build-consumer-opt/molecula-consumer)" = "atoms=2 electrons=2"
+          opt_out=$(./build-consumer-opt/molecula-optional-consumer)
+          echo "$opt_out"
+          test "$opt_out" = "mass=ok connectivity=4 boost=ok basis=1 symmetry=C2v salcs=3"
       - name: Forced B2 locale-independent parser fallback
         if: steps.detect.outputs.present == '1'
         shell: bash

@@ -28,9 +28,6 @@ All notable changes to `molecula` are recorded here.
 
 ### Added
 
-- `molecula::molecule`: standard-library-only atoms, validated Bohr geometry,
-  generated periodic-table and isotope data, input-preserving atom order and
-  explicit canonical order with both index maps.
 - `molecula::mass`: optional Eigen-backed centre of mass, inertia tensor,
   principal moments/axes and nuclear repulsion, with finite/in-range
   linearity-threshold and numerical-failure validation.
@@ -42,6 +39,14 @@ All notable changes to `molecula` are recorded here.
 - `MOLECULA_BUILD_MASS`, `MOLECULA_BUILD_CONNECTIVITY` and
   `MOLECULA_BUILD_BOOST_ADAPTER` build options, optional-component CI
   activation and a core-only audit retaining no-Eigen/no-Boost connectivity.
+
+## [0.1.0] - 2026-12-27
+
+### Added
+
+- `molecula::molecule`: standard-library-only atoms, validated Bohr geometry,
+  generated periodic-table and isotope data, input-preserving atom order and
+  explicit canonical order with both index maps.
 - Validation of non-finite coordinates and non-finite or negative isotope
   masses, with zero as the only default-isotope sentinel.
 - Installable CMake package, deterministic periodic-table regeneration check and
