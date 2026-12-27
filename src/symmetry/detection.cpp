@@ -379,7 +379,7 @@ OpInfo Classify(const Eigen::Matrix3d& transform, double angleTolerance) {
 }
 
 struct AxisFindings {
-    Eigen::Vector3d direction; ///< Normalized axis (or mirror normal).
+    Eigen::Vector3d direction = Eigen::Vector3d::Zero(); ///< Normalized axis (or mirror normal).
     int maxRotationOrder = 0; ///< Maximal verified Cn (0 = none).
     bool s4 = false; ///< Verified S4 about the direction.
     bool s6 = false; ///< Verified S6.
@@ -1007,8 +1007,7 @@ Result<SymmetryAnalysis> DetectPointGroup(const molecula::molecule::Molecule& mo
 
         if (!existing.has_value())
         {
-            findings.push_back(AxisFindings{});
-            findings.back().direction = op.axis;
+            findings.push_back(AxisFindings{op.axis});
         }
 
         AxisFindings& slot = findings[existing.value_or(findings.size() - 1)];
