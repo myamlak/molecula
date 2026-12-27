@@ -154,6 +154,8 @@ std::vector<SourceLine> SplitLines(std::string_view text) {
     return lines;
 }
 
+#if !MOLECULA_HAS_FLOAT_FROM_CHARS
+
 bool IsDecimalFloatToken(std::string_view token) noexcept {
     // Match the decimal/scientific grammar used by from_chars(general):
     // optional minus, decimal significand, optional e/E exponent.
@@ -224,6 +226,8 @@ bool IsDecimalFloatToken(std::string_view token) noexcept {
 
     return index == token.size();
 }
+
+#endif
 
 // Parses one double strictly; trailing junk, a range error and a non-finite
 // value are errors. The standard library's floating-point from_chars is used
