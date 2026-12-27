@@ -2,12 +2,12 @@
 PROJECT_NAME           = molecula
 PROJECT_BRIEF          = "Standalone C++23 molecular-structure library"
 OUTPUT_DIRECTORY       = build/doxygen
-INPUT                  = README.md include/molecula CONTRIBUTING.md CHANGELOG.md
+INPUT                  = README.md include/molecula CONTRIBUTING.md CHANGELOG.md RELEASE_NOTES.md
 FILE_PATTERNS          = *.hpp *.h *.md
 RECURSIVE              = YES
 # Rewrite relative repository links to GitHub URLs so the reference has no broken
 # local links for the files outside INPUT (policy files, examples, tools).
-FILTER_PATTERNS        = "*.md=sed -E 's,\]\((\.\./)?(examples/|CITATION|LICENSE|CODE_OF_CONDUCT\.md|SECURITY\.md|CHANGELOG\.md|CONTRIBUTING\.md|THIRD_PARTY_NOTICES\.md),](https://github.com/myamlak/molecula/blob/main/\2,g'"
+FILTER_PATTERNS        = "*.md=sed -E 's,\]\((\.\./)?(examples/|CITATION|LICENSE|CODE_OF_CONDUCT\.md|SECURITY\.md|CHANGELOG\.md|CONTRIBUTING\.md|RELEASE_NOTES\.md|THIRD_PARTY_NOTICES\.md),](https://github.com/myamlak/molecula/blob/main/\2,g'"
 USE_MDFILE_AS_MAINPAGE = README.md
 MARKDOWN_ID_STYLE      = GITHUB
 JAVADOC_AUTOBRIEF      = YES
