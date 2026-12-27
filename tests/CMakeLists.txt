@@ -20,6 +20,16 @@ if (MOLECULA_BUILD_BASISSET)
     list(APPEND _molecula_test_sources basis_set_test.cpp)
     list(APPEND _molecula_test_libraries molecula::basisset)
 endif()
+if (MOLECULA_BUILD_SYMMETRY)
+    list(APPEND _molecula_test_sources
+        symmetry_character_tables_test.cpp
+        symmetry_full_group_tables_test.cpp
+        symmetry_detection_test.cpp
+        symmetry_salc_test.cpp
+        symmetry_corpus.cpp
+        symmetry_large_molecules.cpp)
+    list(APPEND _molecula_test_libraries molecula::symmetry)
+endif()
 
 add_executable(molecula-tests ${_molecula_test_sources})
 target_link_libraries(molecula-tests PRIVATE

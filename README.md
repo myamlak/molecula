@@ -35,20 +35,25 @@ cmake --build build --parallel
 ctest --test-dir build --output-on-failure
 ```
 
-Enable the optional mass properties, connectivity and Boost adapter (Eigen3 3.4+
-and Boost.Graph are needed for these):
+Enable the optional mass properties, connectivity, symmetry and Boost adapter
+(Eigen3 3.4+ and Boost.Graph are needed for these):
 
 ```sh
 cmake -S . -B build-opt -G Ninja -DCMAKE_BUILD_TYPE=Release \
   -DMOLECULA_BUILD_MASS=ON -DMOLECULA_BUILD_CONNECTIVITY=ON \
-  -DMOLECULA_BUILD_BOOST_ADAPTER=ON -DMOLECULA_BUILD_TESTS=ON
+  -DMOLECULA_BUILD_SYMMETRY=ON -DMOLECULA_BUILD_BOOST_ADAPTER=ON \
+  -DMOLECULA_BUILD_TESTS=ON
 cmake --build build-opt --parallel
 ctest --test-dir build-opt --output-on-failure
 ```
 
-The Boost adapter requires connectivity; the symmetry option is reserved for a
-later release. Enable the basis/ECP parser with
-`-DMOLECULA_BUILD_BASISSET=ON`. To exercise the locale-independent
+The Boost adapter requires connectivity, and symmetry requires mass. The
+symmetry detector names the supported finite point groups and linear `C∞v` and
+`D∞h`, reduces them to the eight Abelian computational groups, tests improper
+`S2n` rotations for `2n = 4, 6, 8`, and caps permutation enumeration at 256
+candidates. Its SALCs are atom-space SALCs of the computational Abelian
+subgroup, not AO or integral symmetry reductions. Enable the basis/ECP parser
+with `-DMOLECULA_BUILD_BASISSET=ON`. To exercise the locale-independent
 numeric-parser fallback on a standard library that provides floating-point
 `std::from_chars`, configure a second build with
 `-DMOLECULA_FORCE_FLOAT_FALLBACK=ON`; the comma-decimal locale test runs where
