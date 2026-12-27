@@ -1,6 +1,8 @@
 cmake_minimum_required(VERSION 3.27)
-project(molecula VERSION 0.2.0 LANGUAGES CXX)
+project(molecula VERSION 0.3.0 LANGUAGES CXX)
 
+set(CMAKE_CXX_STANDARD 23)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
 include(GNUInstallDirs)
 include(CMakePackageConfigHelpers)
 include(CTest)
@@ -15,11 +17,11 @@ option(MOLECULA_BUILD_SYMMETRY "Build Eigen-backed point-group/SALC support" OFF
 option(MOLECULA_BUILD_BASISSET "Build the NWChem basis/ECP parser" OFF)
 option(MOLECULA_BUILD_BOOST_ADAPTER "Build the optional Boost.Graph adapter" OFF)
 option(MOLECULA_BUILD_TESTS "Build tests" ON)
+option(MOLECULA_FORCE_FLOAT_FALLBACK "Force the locale-independent ParseDouble fallback" OFF)
 option(MOLECULA_WARNINGS_AS_ERRORS "Treat compiler warnings as errors" OFF)
 
-if (MOLECULA_BUILD_SYMMETRY OR MOLECULA_BUILD_BASISSET)
-    message(FATAL_ERROR
-        "MOLECULA_BUILD_SYMMETRY and MOLECULA_BUILD_BASISSET are not yet available")
+if (MOLECULA_BUILD_SYMMETRY)
+    message(FATAL_ERROR "MOLECULA_BUILD_SYMMETRY is not yet available")
 endif()
 if (MOLECULA_BUILD_BOOST_ADAPTER AND NOT MOLECULA_BUILD_CONNECTIVITY)
     message(FATAL_ERROR
@@ -96,6 +98,51 @@ if (MOLECULA_BUILD_BOOST_ADAPTER)
     molecula_apply_warnings(molecula_connectivity_boost)
     list(APPEND _molecula_targets molecula_connectivity_boost)
     set(_molecula_need_boost ON)
+endif()
+
+if (MOLECULA_BUILD_BASISSET)
+    # The standard library's floating-point from_chars is used where the build
+    # probes it as usable. Apple's libc++ has none (the integer overloads are
+    # deleted for floating types), so the parser carries a locale-independent
+    # fallback that validates the decimal grammar and parses through a classic
+    # locale stream. MOLECULA_FORCE_FLOAT_FALLBACK exercises that path on every
+    # platform; it does not change the parser grammar.
+    if (MOLECULA_FORCE_FLOAT_FALLBACK)
+        set(_molecula_has_float_from_chars OFF)
+    else()
+        include(CheckCXXSourceCompiles)
+        set(_moleculaSavedRequiredFlags "${CMAKE_REQUIRED_FLAGS}")
+        if (MSVC)
+            string(APPEND CMAKE_REQUIRED_FLAGS " /std:c++20")
+        else()
+            string(APPEND CMAKE_REQUIRED_FLAGS " -std=c++20")
+        endif()
+        check_cxx_source_compiles("
+#include <charconv>
+#include <system_error>
+int main()
+{
+    double value = 0.0;
+    const auto result = std::from_chars(\"0.5\", \"0.5\" + 3, value);
+    return result.ec == std::errc{} ? 0 : 1;
+}
+" _moleculaBasissetFloatingFromChars)
+        set(CMAKE_REQUIRED_FLAGS "${_moleculaSavedRequiredFlags}")
+        set(_molecula_has_float_from_chars ${_moleculaBasissetFloatingFromChars})
+    endif()
+
+    add_library(molecula_basisset src/basisset/basis_set.cpp)
+    add_library(molecula::basisset ALIAS molecula_basisset)
+    set_target_properties(molecula_basisset PROPERTIES EXPORT_NAME basisset)
+    target_compile_features(molecula_basisset PUBLIC cxx_std_23)
+    target_include_directories(molecula_basisset PUBLIC
+        $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+        $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>)
+    target_link_libraries(molecula_basisset PUBLIC molecula::molecule)
+    target_compile_definitions(molecula_basisset PRIVATE
+        MOLECULA_HAS_FLOAT_FROM_CHARS=$<BOOL:${_molecula_has_float_from_chars}>)
+    molecula_apply_warnings(molecula_basisset)
+    list(APPEND _molecula_targets molecula_basisset)
 endif()
 
 if (MOLECULA_BUILD_TESTS)

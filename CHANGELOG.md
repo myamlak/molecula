@@ -2,6 +2,16 @@
 
 All notable changes to `molecula` are recorded here.
 
+## [0.3.0] - 2026-12-27
+
+### Added
+
+- `molecula::basisset`: NWChem basis/ECP model and parser with caller
+  text/path/directory entry points, strict locale-independent numeric parsing
+  and a forced-fallback test option (`MOLECULA_FORCE_FLOAT_FALLBACK`); the
+  basis corpus is distributed separately with its own manifest, checksums,
+  licence and provenance.
+
 ## [0.2.0] - 2026-12-27
 
 ### Added
