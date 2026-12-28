@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.27)
-project(molecula VERSION 0.4.0 LANGUAGES CXX)
+project(molecula VERSION 0.5.0 LANGUAGES CXX)
 
 include(GNUInstallDirs)
 include(CMakePackageConfigHelpers)

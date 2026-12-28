@@ -1,23 +1,40 @@
 # molecula release notes
 
-## 0.4.0 - 2026-12-27
+## 0.5.0 - 2026-12-28
 
-`molecula` 0.4.0 adds the optional `molecula::symmetry` component to the
-molecule, mass, connectivity and NWChem basis/ECP components.
+`molecula` 0.5.0 is a corrections and hardening release for the molecule, mass,
+connectivity, NWChem basis/ECP and symmetry components.
 
 ### Highlights
 
-- Point-group detection for the supported finite groups and linear `C∞v` /
-  `D∞h`, with reduction to the eight Abelian computational groups, verified
-  operation records and deterministic serial execution.
-- Abelian character tables, full-group character tables with irrep dimensions
-  and subgroup correlations, and atom-space symmetry-adapted linear
-  combinations (SALCs) of the computational Abelian subgroup.
-- Detector options and explicit limits: `S2n` improper rotations are tested for
-  `2n = 4, 6, 8` and permutation enumeration is capped at 256 candidates.
-  SALCs are atom-space SALCs, not AO or integral symmetry reductions.
-- `MOLECULA_BUILD_SYMMETRY` requires `MOLECULA_BUILD_MASS`; both use Eigen3
-  3.4 or newer. Optional components remain off by default.
+- Point-group detection now covers `S10`, `S12`, `S14` and `S16` improper
+  rotations, so `D5d` through `D8d` are reachable. A pure `S10`, `S12`, `S14`
+  or `S16` group and any group with a principal rotation order above 8 (for
+  example `C9`, `D9h` or `C10h`) are refused with `kUnsupported` instead of
+  being reported as a subgroup; rotation orders above 16 are resolved from
+  the fitted angle with a gap guard.
+- `ErrorCode::kNumericalFailure` and `ErrorCode::kUnsupported` with matching
+  error builders, and Doxygen documentation for the error header.
+  Mass-property and nuclear-repulsion overflows and eigensolver failures
+  report `kNumericalFailure`.
+- Packaging: `MOLECULA_BUILD_TESTS` defaults to `ON` only when molecula is the
+  top-level project and `OFF` in `add_subdirectory` or `FetchContent`
+  consumption; the Boost adapter requires only header-only Boost headers;
+  the CMake package version accepts the same minor version only before 1.0;
+  an install ships every public header and a consumer example; the README
+  lists the compiler, CMake, Eigen and Boost floors and the supported
+  point-group list.
+- Provenance: `THIRD_PARTY_NOTICES.md` cites separate references for isotope
+  masses (Audi & Wapstra 1995), standard atomic weights (Coplen 2001) and
+  natural isotope abundances (Rosman & Taylor 1998); the periodic-table data
+  package pins live in `tools/requirements-periodic.txt`.
+
+### Detector limits
+
+- `S2n` improper rotations are tested for `2n = 4, 6, 8, 10, 12, 14, 16` and
+  permutation enumeration is capped at 256 candidates. SALCs are atom-space
+  SALCs of the computational Abelian subgroup, not AO or integral symmetry
+  reductions.
 
 ### Components available in this release
 

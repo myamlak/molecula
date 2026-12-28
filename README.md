@@ -132,14 +132,14 @@ flags to the install build above to install and consume those targets as well;
 `molecula-optional-consumer` when all optional targets are present. An install
 ships every public header under `include/molecula/`; only targets for the
 components enabled at configure time are exported and linkable. Before 1.0,
-`find_package(molecula 0.4 ...)` accepts the same minor version only.
+`find_package(molecula 0.5 ...)` accepts the same minor version only.
 
 ## Optional component examples
 
 Link the installed targets from CMake:
 
 ```cmake
-find_package(molecula 0.4.0 CONFIG REQUIRED)
+find_package(molecula 0.5.0 CONFIG REQUIRED)
 target_link_libraries(app PRIVATE
   molecula::mass molecula::connectivity molecula::connectivity_boost
   molecula::basisset molecula::symmetry)
