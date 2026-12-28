@@ -29,11 +29,12 @@ All notable changes to `molecula` are recorded here.
 - The CMake package version accepts the same minor version only before 1.0.
 - Mass-property and nuclear-repulsion overflows and eigensolver failures
   report `kNumericalFailure` instead of `kInvalidArgument`.
-- The periodic-table provenance in `THIRD_PARTY_NOTICES.md` and the generated
-  table header cite the public `myamlak/bladawiec` tag `v0.1.0`, the pinned
-  data packages and separate literature references for isotope masses
-  (Audi & Wapstra 1995), standard atomic weights (Coplen 2001) and natural
-  isotope abundances (Rosman & Taylor 1998).
+- The periodic-table provenance in `THIRD_PARTY_NOTICES.md` cites the public
+  `myamlak/bladawiec` tag `v0.1.0`, the pinned data packages and separate
+  literature references for isotope masses (Audi & Wapstra 1995), standard
+  atomic weights (Coplen 2001) and natural isotope abundances (Rosman &
+  Taylor 1998). The generated table header cites the literature references
+  and its source file.
 
 ## [0.4.0] - 2026-12-27
 
