@@ -2,7 +2,7 @@
   "provenance": {
     "source": "periodictable + mendeleev PyPI packages (pinned in tools/requirements-periodic.txt) [periodictable] [mendeleev]",
     "radii": "Cordero 2008 covalent (single-bond, periodictable) [Cordero2008]; Alvarez 2013 van der Waals (mendeleev) [Alvarez2013]",
-    "units": "masses in u (AME2020 [Wang2021]); radii in Angstrom (converted to Bohr at C++ generation time)",
+    "units": "masses in u: isotope masses [Audi1995], standard atomic weights [Coplen2001], abundances [Rosman1998] (periodictable 1.7.1 / NIST compilation); radii in Angstrom (converted to Bohr at C++ generation time)",
     "note": "Radii published as None are emitted as 0.0 with 'no published value' semantics."
   },
   "elements": [

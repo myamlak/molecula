@@ -83,21 +83,30 @@ struct SymmetryAnalysis {
 /// result deterministic; per-fit classification is a deterministic serial
 /// loop.
 ///
-/// The full group names cover the supported finite groups and the linear
-/// `C∞v`/`D∞h` labels. Computational reduction is to the eight Abelian
-/// `PointGroup` values. Improper rotations S2n are tested for 2n = 4, 6, 8,
-/// so D5d/D6d/D7d are not reachable (they need S10/S12/S14). Permutation
-/// enumeration is capped at kMaxPermutationCandidates (256). The detector
-/// handles finite atom sets with same-element labels and a geometry
-/// tolerance; it is not a general continuous-symmetry engine. Any three-atom
-/// molecule is planar and therefore at least Cs - the in-plane mirror is a
-/// genuine symmetry element. SALCs are atom-space SALCs of the computational
-/// Abelian subgroup, not AO or integral symmetry reductions.
+/// The full group names cover the supported finite groups: C1, Ci, Cs; Cn,
+/// Cnv, Cnh, Dn, Dnh and Dnd for n = 2..8; the pure improper groups S4, S6 and
+/// S8; T, Td, Th, O, Oh, I and Ih; and the linear labels `C∞v` and `D∞h`.
+/// Computational reduction is to the eight Abelian `PointGroup` values.
+/// Improper rotations S2n are tested for 2n = 4, 6, 8, 10, 12, 14 and 16, so
+/// the Dnd groups through D8d are reachable. A pure S10, S12, S14 or S16
+/// group, and any group with a principal rotation order above 8 (for example
+/// C9, D9h or C10h), has no supported name and is refused with kUnsupported
+/// rather than being reported as a subgroup; rotation angles are resolved
+/// from the fitted angle, with a gap guard above order 16 so noise fits
+/// cannot produce spurious high orders. Permutation enumeration is capped
+/// at kMaxPermutationCandidates (256). The detector handles finite atom sets
+/// with same-element labels and a geometry tolerance; it is not a general
+/// continuous-symmetry engine. Any three-atom molecule is planar and therefore
+/// at least Cs - the in-plane mirror is a genuine symmetry element. SALCs are
+/// atom-space SALCs of the computational Abelian subgroup, not AO or integral
+/// symmetry reductions.
 /// \param molecule Validated molecule (coincident atoms already rejected).
 /// \param options Tolerances; the defaults match psi4's strategy.
 /// \returns The detected group, its Abelian reduction, the verified elements,
-/// and the exact source geometry/order snapshot, or kInvalidArgument when the
-/// options or molecule state are invalid.
+/// and the exact source geometry/order snapshot; kInvalidArgument when the
+/// options or molecule state are invalid; kUnsupported for a pure S10, S12,
+/// S14 or S16 group or a principal rotation order above 8; kNumericalFailure
+/// when the mass-properties precheck overflows.
 Result<SymmetryAnalysis> DetectPointGroup(const molecula::molecule::Molecule& molecule,
                                           const DetectOptions& options = {});
 

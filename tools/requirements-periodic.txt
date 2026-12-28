@@ -1,0 +1,2 @@
+periodictable==1.7.1
+mendeleev==1.2.0

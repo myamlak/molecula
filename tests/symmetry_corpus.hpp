@@ -78,6 +78,39 @@ molecula::Result<molecula::molecule::Molecule> MakeS6Synthetic();
 /// Eight identical atoms on the S8 orbit of a generic seed: pure S8.
 molecula::Result<molecula::molecule::Molecule> MakeS8Synthetic();
 
+/// Twenty identical atoms on the D5d orbit of a generic seed (C5, a
+/// perpendicular C2 and inversion): D5d, with an S10 improper rotation.
+molecula::Result<molecula::molecule::Molecule> MakeD5dSynthetic();
+
+/// Twenty-four identical atoms on the D6d orbit of a generic seed (S12 and
+/// a perpendicular C2): D6d, with an S12 improper rotation.
+molecula::Result<molecula::molecule::Molecule> MakeD6dSynthetic();
+
+/// Twenty-eight identical atoms on the D7d orbit of a generic seed (S14 and
+/// a perpendicular C2): D7d, with an S14 improper rotation.
+molecula::Result<molecula::molecule::Molecule> MakeD7dSynthetic();
+
+/// Thirty-two identical atoms on the D8d orbit of a generic seed (S16 and a
+/// perpendicular C2): D8d, with an S16 improper rotation.
+molecula::Result<molecula::molecule::Molecule> MakeD8dSynthetic();
+
+/// Thirty-six identical atoms on the D9d orbit of a generic seed (S18 and a
+/// perpendicular C2): D9d, refused because its C9 order is above 8.
+molecula::Result<molecula::molecule::Molecule> MakeD9dSynthetic();
+
+/// Twenty identical atoms on two offset S10 orbits: pure S10 (refused by the
+/// detector; no PointGroupName).
+molecula::Result<molecula::molecule::Molecule> MakeS10Synthetic();
+
+/// Twenty-four identical atoms on two offset S12 orbits: pure S12 (refused).
+molecula::Result<molecula::molecule::Molecule> MakeS12Synthetic();
+
+/// Twenty-eight identical atoms on two offset S14 orbits: pure S14 (refused).
+molecula::Result<molecula::molecule::Molecule> MakeS14Synthetic();
+
+/// Thirty-two identical atoms on two offset S16 orbits: pure S16 (refused).
+molecula::Result<molecula::molecule::Molecule> MakeS16Synthetic();
+
 /// Twelve identical atoms on the T orbit of a generic seed: pure T.
 molecula::Result<molecula::molecule::Molecule> MakeTSynthetic();
 

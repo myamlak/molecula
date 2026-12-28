@@ -2981,7 +2981,7 @@ inline const std::array<Isotope, 2930> kIsotopes = {{
 }};
 
 /// The periodic table, Z 1..118 (Cordero covalent [Cordero2008] / Alvarez vdW [Alvarez2013] radii,
-/// masses from AME2020 [Wang2021]).
+/// isotope masses [Audi1995], atomic weights [Coplen2001] and isotope abundances [Rosman1998]).
 inline const std::array<ElementData, kElementCount> kElements = {{
     {1, "H", "hydrogen", 1.00794, 1.0078250321, 0.585815098634, 2.26767134955, 0, 6},
     {2, "He", "helium", 4.002602, 4.0026032497, 0.529123314895, 2.70230835821, 6, 8},

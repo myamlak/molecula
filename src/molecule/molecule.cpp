@@ -122,8 +122,8 @@ Result<Molecule> Molecule::Create(std::vector<Atom> atoms,
         return std::unexpected(InvalidArgument("charge cannot exceed the sum of atomic numbers"));
     }
 
-    // Reject coincident atoms using the same physical threshold as the qcx
-    // implementation. The loop is deliberately serial and deterministic.
+    // Reject coincident atoms at the shared physical threshold. The loop is
+    // deliberately serial and deterministic.
     for (std::size_t i = 0; i < atoms.size(); ++i)
     {
         for (std::size_t j = i + 1; j < atoms.size(); ++j)

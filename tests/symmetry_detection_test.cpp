@@ -11,6 +11,7 @@
 #include <gtest/gtest.h>
 #include <limits>
 #include <numbers>
+#include <string>
 #include <utility>
 #include <vector>
 
@@ -51,6 +52,10 @@ const CorpusCase kCorpus[] = {
     {"S4 synthetic", testing::MakeS4Synthetic, PointGroupName::kS4, PointGroup::kC2},
     {"S6 synthetic", testing::MakeS6Synthetic, PointGroupName::kS6, PointGroup::kCi},
     {"S8 synthetic", testing::MakeS8Synthetic, PointGroupName::kS8, PointGroup::kC2},
+    {"D5d synthetic", testing::MakeD5dSynthetic, PointGroupName::kD5d, PointGroup::kC2h},
+    {"D6d synthetic", testing::MakeD6dSynthetic, PointGroupName::kD6d, PointGroup::kD2},
+    {"D7d synthetic", testing::MakeD7dSynthetic, PointGroupName::kD7d, PointGroup::kC2h},
+    {"D8d synthetic", testing::MakeD8dSynthetic, PointGroupName::kD8d, PointGroup::kD2},
     {"T synthetic", testing::MakeTSynthetic, PointGroupName::kT, PointGroup::kD2},
     {"Th synthetic", testing::MakeThSynthetic, PointGroupName::kTh, PointGroup::kD2h},
 };
@@ -78,33 +83,62 @@ Result<molecula::molecule::Molecule> Perturb(const molecula::molecule::Molecule&
         molecule.Atoms(), std::move(coordinates), molecule.Charge(), molecule.Multiplicity());
 }
 
-Result<molecula::molecule::Molecule> MakeS10Synthetic() {
-    constexpr double kInnerRadius = 1.0;
-    constexpr double kOuterRadius = 1.6;
-    constexpr double kPhaseDegrees = 35.0;
-    constexpr double kZ = 0.4;
-    constexpr int kPointCount = 10;
-    constexpr double kStepDegrees = 36.0;
+// One ring of identical atoms about z; the phase places the vertices.
+struct RingOrbit {
+    double radius = 1.0;
+    double z = 0.0;
+    double phaseDegrees = 0.0;
+};
+
+// Concentric rings of pointCount identical atoms each. A single planar ring
+// is Dnh; two rings at different radii break every mirror, C2 and inversion
+// whose axis set does not match, leaving the named cyclic group.
+Result<molecula::molecule::Molecule> MakeRingMolecule(int pointCount,
+                                                      const std::vector<RingOrbit>& orbits) {
     std::vector<molecula::molecule::Atom> atoms;
     std::vector<molecula::molecule::Vec3> coordinates;
 
-    for (int orbit = 0; orbit < 2; ++orbit)
+    for (const auto& orbit : orbits)
     {
-        const double radius = orbit == 0 ? kInnerRadius : kOuterRadius;
-        const double phase0 = kPhaseDegrees + (orbit == 0 ? 0.0 : 0.5 * kStepDegrees);
-
-        for (int k = 0; k < kPointCount; ++k)
+        for (int k = 0; k < pointCount; ++k)
         {
-            const double theta =
-                (phase0 + static_cast<double>(k) * kStepDegrees) * std::numbers::pi / 180.0;
-            const double z = (k % 2 == 0) ? kZ : -kZ;
-            coordinates.push_back(
-                molecula::molecule::Vec3{radius * std::cos(theta), radius * std::sin(theta), z});
+            const double theta = (orbit.phaseDegrees + static_cast<double>(k) * 360.0 /
+                                                           static_cast<double>(pointCount)) *
+                                 std::numbers::pi / 180.0;
+            coordinates.push_back(molecula::molecule::Vec3{
+                orbit.radius * std::cos(theta), orbit.radius * std::sin(theta), orbit.z});
             atoms.push_back(molecula::molecule::Atom{"H", 1, 0.0});
         }
     }
 
     return molecula::molecule::Molecule::Create(std::move(atoms), std::move(coordinates), 0, 1);
+}
+
+Result<molecula::molecule::Molecule> MakeC9Synthetic() {
+    // Phases 17 deg apart leave no shared mirror or in-plane C2: pure C9.
+    return MakeRingMolecule(9, {RingOrbit{1.0, 0.4, 0.0}, RingOrbit{1.6, -0.3, 17.0}});
+}
+
+Result<molecula::molecule::Molecule> MakeC9vSynthetic() {
+    // Phase difference 20 deg shares the nine vertical mirrors: C9v.
+    return MakeRingMolecule(9, {RingOrbit{1.0, 0.5, 0.0}, RingOrbit{1.6, -0.3, 20.0}});
+}
+
+Result<molecula::molecule::Molecule> MakeC9hSynthetic() {
+    // Planar rings with phases 13 deg apart share sigma_h but no vertical
+    // mirror or in-plane C2: C9h.
+    return MakeRingMolecule(9, {RingOrbit{1.0, 0.0, 0.0}, RingOrbit{1.6, 0.0, 13.0}});
+}
+
+Result<molecula::molecule::Molecule> MakeD9hSynthetic() {
+    // A single planar regular nonagon: D9h.
+    return MakeRingMolecule(9, {RingOrbit{1.0, 0.0, 0.0}});
+}
+
+Result<molecula::molecule::Molecule> MakeC10hSynthetic() {
+    // Planar decagons with phases 12 deg apart share sigma_h but no vertical
+    // mirror or in-plane C2: C10h.
+    return MakeRingMolecule(10, {RingOrbit{1.0, 0.0, 0.0}, RingOrbit{1.6, 0.0, 12.0}});
 }
 
 TEST(DetectionTest, CorpusGroupsAndReductions) {
@@ -375,7 +409,7 @@ TEST(DetectionTest, AnalysisCarriesTheExactSourceGeometryAndOrder) {
     EXPECT_EQ(linearAnalysis->sourceGeometryOrder.size(), hydrogenFluoride->AtomCount());
 }
 
-TEST(DetectionTest, S2nCoverageStopsAtTheEightfoldBoundary) {
+TEST(DetectionTest, HigherImproperRotationsAreNamedOrRefused) {
     const auto s8 = testing::MakeS8Synthetic();
     ASSERT_TRUE(s8.has_value());
     const auto s8Analysis = DetectPointGroup(*s8);
@@ -386,29 +420,114 @@ TEST(DetectionTest, S2nCoverageStopsAtTheEightfoldBoundary) {
     for (const auto& element : s8Analysis->elements)
     {
         hasS8 = hasS8 || (element.kind == OperationKind::kImproper && element.order == 8);
-        EXPECT_LE(element.order, 8);
     }
 
     EXPECT_TRUE(hasS8);
 
-    // An S10 orbit is outside the 2n = 4, 6, 8 test set. Only its proper C5
-    // rotation is recognized, so it is named by that supported subgroup and
-    // reduces to C1 rather than being reported as D5d.
-    const auto s10 = MakeS10Synthetic();
-    ASSERT_TRUE(s10.has_value());
-    const auto s10Analysis = DetectPointGroup(*s10);
-    ASSERT_TRUE(s10Analysis.has_value());
-    EXPECT_EQ(s10Analysis->group, PointGroupName::kC5);
-    EXPECT_EQ(s10Analysis->computational, PointGroup::kC1);
+    struct ImproperCase {
+        const char* name;
+        MakeFn make;
+        PointGroupName expectedGroup;
+        PointGroup expectedComputational;
+        int improperOrder;
+    };
+
+    const ImproperCase cases[] = {
+        {"D5d synthetic", testing::MakeD5dSynthetic, PointGroupName::kD5d, PointGroup::kC2h, 10},
+        {"D6d synthetic", testing::MakeD6dSynthetic, PointGroupName::kD6d, PointGroup::kD2, 12},
+        {"D7d synthetic", testing::MakeD7dSynthetic, PointGroupName::kD7d, PointGroup::kC2h, 14},
+        {"D8d synthetic", testing::MakeD8dSynthetic, PointGroupName::kD8d, PointGroup::kD2, 16},
+    };
+
+    for (const auto& testCase : cases)
+    {
+        SCOPED_TRACE(testCase.name);
+        const auto molecule = testCase.make();
+        ASSERT_TRUE(molecule.has_value()) << molecule.error().message;
+        const auto detected = DetectPointGroup(*molecule);
+        ASSERT_TRUE(detected.has_value()) << detected.error().message;
+        EXPECT_EQ(detected->group, testCase.expectedGroup);
+        EXPECT_EQ(detected->computational, testCase.expectedComputational);
+        bool hasImproper = false;
+
+        for (const auto& element : detected->elements)
+        {
+            hasImproper = hasImproper || (element.kind == OperationKind::kImproper &&
+                                          element.order == testCase.improperOrder);
+        }
+
+        EXPECT_TRUE(hasImproper);
+    }
+
+    // Pure S10, S12, S14 and S16 groups have no supported name: they are
+    // refused with kUnsupported instead of being named by a subgroup (S12
+    // contains S4 and C6 as powers, so it must not come back as S4).
+    struct PureCase {
+        int order;
+        MakeFn make;
+    };
+
+    const PureCase pureCases[] = {
+        {10, testing::MakeS10Synthetic},
+        {12, testing::MakeS12Synthetic},
+        {14, testing::MakeS14Synthetic},
+        {16, testing::MakeS16Synthetic},
+    };
+
+    for (const auto& pureCase : pureCases)
+    {
+        SCOPED_TRACE(pureCase.order);
+        const auto molecule = pureCase.make();
+        ASSERT_TRUE(molecule.has_value()) << molecule.error().message;
+        const auto detected = DetectPointGroup(*molecule);
+        ASSERT_FALSE(detected.has_value()) << "named " << ToString(detected->group);
+        EXPECT_EQ(detected.error().code, ErrorCode::kUnsupported);
+        EXPECT_NE(detected.error().message.find("S" + std::to_string(pureCase.order)),
+                  std::string::npos)
+            << detected.error().message;
+    }
 }
 
-TEST(DetectionTest, PermutationEnumerationCapIsNamedAndBounded) {
+TEST(DetectionTest, HighOrderRotationGroupsAreRefused) {
+    // Groups whose principal rotation order is above the supported range
+    // must be refused with kUnsupported rather than silently reported as a
+    // subgroup (or C1) by the classification name helpers.
+    struct HighOrderCase {
+        const char* name;
+        int rotationOrder;
+        MakeFn make;
+    };
+
+    const HighOrderCase cases[] = {
+        {"C9", 9, MakeC9Synthetic},
+        {"C9v", 9, MakeC9vSynthetic},
+        {"C9h", 9, MakeC9hSynthetic},
+        {"D9h", 9, MakeD9hSynthetic},
+        {"D9d", 9, testing::MakeD9dSynthetic},
+        {"C10h", 10, MakeC10hSynthetic},
+    };
+
+    for (const auto& testCase : cases)
+    {
+        SCOPED_TRACE(testCase.name);
+        const auto molecule = testCase.make();
+        ASSERT_TRUE(molecule.has_value()) << molecule.error().message;
+        const auto detected = DetectPointGroup(*molecule);
+        ASSERT_FALSE(detected.has_value()) << "named " << ToString(detected->group);
+        EXPECT_EQ(detected.error().code, ErrorCode::kUnsupported);
+        EXPECT_NE(detected.error().message.find("order " + std::to_string(testCase.rotationOrder)),
+                  std::string::npos)
+            << detected.error().message;
+    }
+}
+
+TEST(DetectionTest, PermutationEnumerationCapRefusesTheHighOrderPolygon) {
     EXPECT_EQ(kMaxPermutationCandidates, 256u);
 
-    // A regular 300-gon has 600 automorphisms. The cap stops the search at
-    // 256 candidates without refusing the detection; each candidate can
-    // contribute at most a proper and an improper fit, so the recorded
-    // element count stays below the full 600-element group.
+    // A regular 300-gon has 600 automorphisms. The enumeration cap stops the
+    // search at 256 candidates, and the rotation orders the sample resolves
+    // are above the supported range, so the detector refuses the group with
+    // kUnsupported instead of naming a subgroup.
     constexpr std::size_t kCount = 300;
     std::vector<molecula::molecule::Atom> atoms;
     std::vector<molecula::molecule::Vec3> coordinates;
@@ -427,9 +546,10 @@ TEST(DetectionTest, PermutationEnumerationCapIsNamedAndBounded) {
         molecula::molecule::Molecule::Create(std::move(atoms), std::move(coordinates), 0, 1);
     ASSERT_TRUE(polygon.has_value()) << polygon.error().message;
     const auto detected = DetectPointGroup(*polygon);
-    ASSERT_TRUE(detected.has_value()) << detected.error().message;
-    EXPECT_LE(detected->elements.size(), 2 * kMaxPermutationCandidates);
-    EXPECT_LT(detected->elements.size(), 2 * kCount);
+    ASSERT_FALSE(detected.has_value());
+    EXPECT_EQ(detected.error().code, ErrorCode::kUnsupported);
+    EXPECT_NE(detected.error().message.find("rotation of order"), std::string::npos)
+        << detected.error().message;
 }
 
 } // namespace

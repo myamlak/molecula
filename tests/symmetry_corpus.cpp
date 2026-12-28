@@ -349,7 +349,29 @@ namespace {
 // rotation step are derived from it, so a caller cannot pass them swapped
 // (the int/double pair would compile silently either way - the shape
 // bugprone-easily-swappable-parameters exists to catch).
-enum class S2nKind : std::uint8_t { kS4, kS6, kS8 };
+enum class S2nKind : std::uint8_t { kS4, kS6, kS8, kS10, kS12, kS14, kS16 };
+
+int S2nOrder(S2nKind kind) {
+    switch (kind)
+    {
+    case S2nKind::kS4:
+        return 4;
+    case S2nKind::kS6:
+        return 6;
+    case S2nKind::kS8:
+        return 8;
+    case S2nKind::kS10:
+        return 10;
+    case S2nKind::kS12:
+        return 12;
+    case S2nKind::kS14:
+        return 14;
+    case S2nKind::kS16:
+        return 16;
+    }
+
+    return 4; // Unreachable; silences -Wreturn-type.
+}
 
 // Pure S2n synthetic: two same-element orbits at radii rA != rB, phases
 // offset by half the rotation step, z alternating with k. A SINGLE orbit
@@ -362,8 +384,8 @@ molecula::Result<molecula::molecule::Molecule> MakeS2nSynthetic(S2nKind kind) {
     constexpr double kOuterRadius = 1.6;
     constexpr double kPhaseDegrees = 35.0;
     constexpr double kZ = 0.4;
-    const int pointCount = kind == S2nKind::kS4 ? 4 : (kind == S2nKind::kS6 ? 6 : 8);
-    const double stepDegrees = kind == S2nKind::kS4 ? 90.0 : (kind == S2nKind::kS6 ? 60.0 : 45.0);
+    const int pointCount = S2nOrder(kind);
+    const double stepDegrees = 360.0 / static_cast<double>(pointCount);
     std::vector<std::vector<double>> rows;
 
     for (int orbit = 0; orbit < 2; ++orbit)
@@ -398,6 +420,88 @@ molecula::Result<molecula::molecule::Molecule> MakeS6Synthetic() {
 molecula::Result<molecula::molecule::Molecule> MakeS8Synthetic() {
     // S8 = C8 about z composed with sigmaH; orbits offset by half of 45 deg.
     return MakeS2nSynthetic(S2nKind::kS8);
+}
+
+molecula::Result<molecula::molecule::Molecule> MakeS10Synthetic() {
+    // S10 = C10 about z composed with sigmaH; orbits offset by half of 36 deg.
+    return MakeS2nSynthetic(S2nKind::kS10);
+}
+
+molecula::Result<molecula::molecule::Molecule> MakeS12Synthetic() {
+    // S12 = C12 about z composed with sigmaH; orbits offset by half of 30 deg.
+    return MakeS2nSynthetic(S2nKind::kS12);
+}
+
+molecula::Result<molecula::molecule::Molecule> MakeS14Synthetic() {
+    // S14 = C14 about z composed with sigmaH; orbits offset by half of 25.71 deg.
+    return MakeS2nSynthetic(S2nKind::kS14);
+}
+
+molecula::Result<molecula::molecule::Molecule> MakeS16Synthetic() {
+    // S16 = C16 about z composed with sigmaH; orbits offset by half of 22.5 deg.
+    return MakeS2nSynthetic(S2nKind::kS16);
+}
+
+namespace {
+
+// Dnd = <S2n(z), C2(x)> for n = 6..9: the 4n-element orbit of a generic
+// seed. The S2n generator is sigma_h composed with the rotation by pi/n;
+// it gives Cn (S2n^2) and the improper rotations, while the perpendicular C2
+// adds the n C2' axes and the sigma_d mirrors.
+molecula::Result<molecula::molecule::Molecule> MakeDndOrbit(int order) {
+    Eigen::Matrix3d sigmaH = Eigen::Matrix3d::Identity();
+    sigmaH(2, 2) = -1.0;
+    const Eigen::Matrix3d s2n =
+        sigmaH *
+        Eigen::AngleAxisd(std::numbers::pi / static_cast<double>(order), Eigen::Vector3d::UnitZ())
+            .toRotationMatrix();
+    const Eigen::Matrix3d c2x =
+        Eigen::AngleAxisd(std::numbers::pi, Eigen::Vector3d::UnitX()).toRotationMatrix();
+    const auto apply = [](const Eigen::Matrix3d& m, const std::array<double, 3>& p) {
+        const Eigen::Vector3d image = m * Eigen::Vector3d(p[0], p[1], p[2]);
+        return std::array<double, 3>{image.x(), image.y(), image.z()};
+    };
+    return MakeOrbitMolecule(
+        CloseUnder({{1.0, 0.7, 0.4}},
+                   {[&apply, &s2n](const std::array<double, 3>& p) { return apply(s2n, p); },
+                    [&apply, &c2x](const std::array<double, 3>& p) { return apply(c2x, p); }}));
+}
+
+} // namespace
+
+molecula::Result<molecula::molecule::Molecule> MakeD6dSynthetic() {
+    return MakeDndOrbit(6);
+}
+
+molecula::Result<molecula::molecule::Molecule> MakeD7dSynthetic() {
+    return MakeDndOrbit(7);
+}
+
+molecula::Result<molecula::molecule::Molecule> MakeD8dSynthetic() {
+    return MakeDndOrbit(8);
+}
+
+molecula::Result<molecula::molecule::Molecule> MakeD9dSynthetic() {
+    return MakeDndOrbit(9);
+}
+
+molecula::Result<molecula::molecule::Molecule> MakeD5dSynthetic() {
+    // D5d = <C5(z), C2(x), i>: the 20-element orbit of a generic seed.
+    const Eigen::Matrix3d c5 =
+        Eigen::AngleAxisd(2.0 * std::numbers::pi / 5.0, Eigen::Vector3d::UnitZ())
+            .toRotationMatrix();
+    const Eigen::Matrix3d c2x =
+        Eigen::AngleAxisd(std::numbers::pi, Eigen::Vector3d::UnitX()).toRotationMatrix();
+    const Eigen::Matrix3d inversion = -Eigen::Matrix3d::Identity();
+    const auto apply = [](const Eigen::Matrix3d& m, const std::array<double, 3>& p) {
+        const Eigen::Vector3d image = m * Eigen::Vector3d(p[0], p[1], p[2]);
+        return std::array<double, 3>{image.x(), image.y(), image.z()};
+    };
+    return MakeOrbitMolecule(CloseUnder(
+        {{1.0, 0.7, 0.4}},
+        {[&apply, &c5](const std::array<double, 3>& p) { return apply(c5, p); },
+         [&apply, &c2x](const std::array<double, 3>& p) { return apply(c2x, p); },
+         [&apply, &inversion](const std::array<double, 3>& p) { return apply(inversion, p); }}));
 }
 
 molecula::Result<molecula::molecule::Molecule> MakeTSynthetic() {

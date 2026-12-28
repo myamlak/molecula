@@ -29,7 +29,7 @@ Result<MassProperties> ComputeMassProperties(const molecule::Molecule& molecule,
     }
     if (!std::isfinite(totalMass) || totalMass <= 0.0 || !weighted.allFinite())
     {
-        return std::unexpected(InvalidArgument("mass-weighted coordinates overflowed"));
+        return std::unexpected(NumericalFailure("mass-weighted coordinates overflowed"));
     }
     const Eigen::Vector3d center = weighted / totalMass;
     Eigen::Matrix3d inertia = Eigen::Matrix3d::Zero();
@@ -51,13 +51,13 @@ Result<MassProperties> ComputeMassProperties(const molecule::Molecule& molecule,
     }
     if (!inertia.allFinite())
     {
-        return std::unexpected(InvalidArgument("inertia tensor overflowed"));
+        return std::unexpected(NumericalFailure("inertia tensor overflowed"));
     }
 
     Eigen::SelfAdjointEigenSolver<Eigen::Matrix3d> solver(inertia);
     if (solver.info() != Eigen::Success)
     {
-        return std::unexpected(InvalidArgument("inertia eigensolver failed"));
+        return std::unexpected(NumericalFailure("inertia eigensolver failed"));
     }
 
     MassProperties result;
@@ -84,7 +84,12 @@ Result<double> NuclearRepulsionEnergy(const molecule::Molecule& molecule) {
             const double dy = coords[i][1] - coords[j][1];
             const double dz = coords[i][2] - coords[j][2];
             const double r2 = dx * dx + dy * dy + dz * dz;
-            if (!std::isfinite(r2) || r2 <= 0.0)
+            if (!std::isfinite(r2))
+            {
+                return std::unexpected(
+                    NumericalFailure("inter-nuclear distance squared overflowed in repulsion sum"));
+            }
+            if (r2 <= 0.0)
             {
                 return std::unexpected(
                     InvalidArgument("invalid inter-nuclear distance in repulsion sum"));
@@ -96,7 +101,7 @@ Result<double> NuclearRepulsionEnergy(const molecule::Molecule& molecule) {
     }
     if (!std::isfinite(energy))
     {
-        return std::unexpected(InvalidArgument("nuclear repulsion energy overflowed"));
+        return std::unexpected(NumericalFailure("nuclear repulsion energy overflowed"));
     }
     return energy;
 }

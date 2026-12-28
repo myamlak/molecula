@@ -102,7 +102,7 @@ def build() -> str:
     a("}};")
     a("")
     a("/// The periodic table, Z 1..118 (Cordero covalent [Cordero2008] / Alvarez vdW [Alvarez2013] radii,")
-    a("/// masses from AME2020 [Wang2021]).")
+    a("/// isotope masses [Audi1995], atomic weights [Coplen2001] and isotope abundances [Rosman1998]).")
     a("inline const std::array<ElementData, kElementCount> kElements = {{")
     for e, (off, count) in zip(els, offsets):
         sym = e["symbol"]

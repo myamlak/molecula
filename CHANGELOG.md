@@ -2,6 +2,40 @@
 
 All notable changes to `molecula` are recorded here.
 
+## [0.5.0] - 2026-12-28
+
+### Added
+
+- `ErrorCode::kNumericalFailure` and `ErrorCode::kUnsupported`, with
+  `NumericalFailure` and `Unsupported` error builders, and Doxygen
+  documentation for the error header.
+- Symmetry detection of `S10`, `S12`, `S14` and `S16` improper rotations, so
+  `D5d`, `D6d`, `D7d` and `D8d` are reachable; a pure `S10`, `S12`, `S14` or
+  `S16` group and any group with a principal rotation order above 8 (for
+  example `C9`, `D9h` or `C10h`) are refused with `kUnsupported` instead of
+  being reported as a subgroup. Rotation orders above 16 are resolved from
+  the fitted angle with a gap guard.
+- `tools/requirements-periodic.txt` pinning the periodic-table data packages,
+  and a README requirements section with compiler, CMake, Eigen and Boost
+  floors and the explicit supported point-group list.
+
+### Changed
+
+- `MOLECULA_BUILD_TESTS` defaults to `ON` only when molecula is the top-level
+  project and `OFF` when consumed as a subdirectory or through
+  `FetchContent`.
+- The Boost adapter requires only header-only Boost headers
+  (`Boost::headers`), not a compiled Boost component.
+- The CMake package version accepts the same minor version only before 1.0.
+- Mass-property and nuclear-repulsion overflows and eigensolver failures
+  report `kNumericalFailure` instead of `kInvalidArgument`.
+- The periodic-table provenance in `THIRD_PARTY_NOTICES.md` cites the public
+  `myamlak/bladawiec` tag `v0.1.0`, the pinned data packages and separate
+  literature references for isotope masses (Audi & Wapstra 1995), standard
+  atomic weights (Coplen 2001) and natural isotope abundances (Rosman &
+  Taylor 1998). The generated table header cites the literature references
+  and its source file.
+
 ## [0.4.0] - 2026-12-27
 
 ### Added
