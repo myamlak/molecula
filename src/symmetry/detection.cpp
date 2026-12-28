@@ -366,6 +366,28 @@ OpInfo Classify(const Eigen::Matrix3d& transform, double angleTolerance) {
 
     if (n == 0)
     {
+        // An order above 16 is resolved from the angle itself. The tolerance
+        // is capped at a quarter of the gap to the next order, so a noise fit
+        // just outside the identity tolerance cannot be promoted to an
+        // arbitrary huge order. The caller refuses any principal order above
+        // 8, so these only need to be recognised, not classified further.
+        const int candidate = static_cast<int>(std::lround(2.0 * std::numbers::pi / theta));
+
+        if (candidate > 16)
+        {
+            const double angle = 2.0 * std::numbers::pi / static_cast<double>(candidate);
+            const double nextAngle = 2.0 * std::numbers::pi / static_cast<double>(candidate + 1);
+            const double spacing = angle - nextAngle;
+
+            if (std::abs(theta - angle) < std::min(angleTolerance, 0.25 * spacing))
+            {
+                n = candidate;
+            }
+        }
+    }
+
+    if (n == 0)
+    {
         return OpInfo{OperationKind::kIdentity, 1, Eigen::Vector3d::Zero()};
     }
 
@@ -719,9 +741,31 @@ PointGroupName ClassifyFromFindings(const std::vector<AxisFindings>& findings, b
     return PointGroupName::kC1;
 }
 
+/// Any rotation order above the supported range (Cn/Cnv/Cnh/Dn/Dnh/Dnd,
+/// n = 2..8) has no PointGroupName. Returns the refusal message when a
+/// finding carries such an order; nullopt otherwise.
+std::optional<std::string> UnsupportedHighOrderRotation(const std::vector<AxisFindings>& findings) {
+    int highestOrder = 0;
+
+    for (const auto& finding : findings)
+    {
+        highestOrder = std::max(highestOrder, finding.maxRotationOrder);
+    }
+
+    if (highestOrder <= 8)
+    {
+        return std::nullopt;
+    }
+
+    return "point-group detection found a rotation of order " + std::to_string(highestOrder) +
+           ", which is not supported; supported groups have principal rotation orders 2 to 8";
+}
+
 /// A pure Sn group with an even n above 8 (S10, S12, S14, S16) has no
-/// PointGroupName in the supported set. Returns the refusal message when the
-/// findings describe one; nullopt otherwise.
+/// PointGroupName in the supported set. The highest verified improper order
+/// names the group: S12 contains S4 (S12^3) and C6 (S12^2) as powers, so
+/// testing for the absence of S4/S6/S8 would misname it. Returns the refusal
+/// message when the findings describe one; nullopt otherwise.
 std::optional<std::string> UnsupportedPureImproper(const std::vector<AxisFindings>& findings) {
     std::size_t principalIndex = 0;
     std::vector<std::size_t> c2AxisIndices;
@@ -743,9 +787,21 @@ std::optional<std::string> UnsupportedPureImproper(const std::vector<AxisFinding
     }
 
     const AxisFindings& principal = findings[principalIndex];
+    int highestImproperOrder = 0;
 
-    if (!(principal.s10 || principal.s12 || principal.s14 || principal.s16) || principal.s4 ||
-        principal.s6 || principal.s8)
+    if (principal.s16)
+    {
+        highestImproperOrder = 16;
+    } else if (principal.s14)
+    {
+        highestImproperOrder = 14;
+    } else if (principal.s12)
+    {
+        highestImproperOrder = 12;
+    } else if (principal.s10)
+    { highestImproperOrder = 10; }
+
+    if (highestImproperOrder == 0)
     {
         return std::nullopt;
     }
@@ -764,8 +820,7 @@ std::optional<std::string> UnsupportedPureImproper(const std::vector<AxisFinding
         return std::nullopt;
     }
 
-    const int order = principal.s10 ? 10 : (principal.s12 ? 12 : (principal.s14 ? 14 : 16));
-    return "point group S" + std::to_string(order) +
+    return "point group S" + std::to_string(highestImproperOrder) +
            " (pure improper rotation) is not supported; supported pure improper groups are S4, "
            "S6 and S8";
 }
@@ -1119,9 +1174,14 @@ Result<SymmetryAnalysis> DetectPointGroup(const molecula::molecule::Molecule& mo
         }
     }
 
-    if (const auto unsupported = UnsupportedPureImproper(findings); unsupported.has_value())
+    if (const auto highOrder = UnsupportedHighOrderRotation(findings); highOrder.has_value())
     {
-        return std::unexpected(Unsupported(*unsupported));
+        return std::unexpected(Unsupported(*highOrder));
+    }
+
+    if (const auto pureImproper = UnsupportedPureImproper(findings); pureImproper.has_value())
+    {
+        return std::unexpected(Unsupported(*pureImproper));
     }
 
     // Classification tree ([Cotton1990], psi4-style; the documented

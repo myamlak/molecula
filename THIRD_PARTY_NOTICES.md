@@ -19,12 +19,21 @@ The values come from the following published sources:
 - Van der Waals radii: Álvarez, S. "A cartography of the van der Waals
   territories." *Dalton Transactions* 2013, 42, 8617-8636. DOI:
   10.1039/c3dt50599e.
-- Isotope masses and standard atomic weights: Wang, M.; Huang, W. J.; Kondev,
-  F. G.; Audi, G.; Naimi, S. "The AME 2020 atomic mass evaluation (II).
-  Tables, graphs and references." *Chinese Physics C* 2021, 45, 030003. DOI:
-  10.1088/1674-1137/abddaf. The isotope masses in the table are from AME2020;
-  radii without a published value in the source data are emitted as zero with
-  "no published value" semantics.
+- Isotope masses: Audi, G.; Wapstra, A. H. "The 1995 update to the atomic
+  mass evaluation." *Nuclear Physics A* 1995, 595, 409-480. DOI:
+  10.1016/0375-9474(95)00445-9. The `periodictable` 1.7.1 table reproduces
+  the NIST Atomic Weights and Isotopic Compositions compilation
+  (https://physics.nist.gov/PhysRefData/Compositions/), which cites this
+  evaluation for the isotope masses.
+- Standard atomic weights: Coplen, T. B. "Atomic weights of the elements
+  1999 (IUPAC Technical Report)." *Pure and Applied Chemistry* 2001, 73,
+  667-683. DOI: 10.1351/pac200173040667.
+- Natural isotope abundances: Rosman, K. J. R.; Taylor, P. D. P. "Isotopic
+  compositions of the elements 1997 (Technical Report)." *Pure and Applied
+  Chemistry* 1998, 70, 217-235. DOI: 10.1351/pac199870010217.
+
+Radii without a published value in the source data are emitted as zero with
+"no published value" semantics.
 
 ## Basis-set corpus
 

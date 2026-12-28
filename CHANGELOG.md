@@ -11,7 +11,10 @@ All notable changes to `molecula` are recorded here.
   documentation for the error header.
 - Symmetry detection of `S10`, `S12`, `S14` and `S16` improper rotations, so
   `D5d`, `D6d`, `D7d` and `D8d` are reachable; a pure `S10`, `S12`, `S14` or
-  `S16` group is refused with `kUnsupported`.
+  `S16` group and any group with a principal rotation order above 8 (for
+  example `C9`, `D9h` or `C10h`) are refused with `kUnsupported` instead of
+  being reported as a subgroup. Rotation orders above 16 are resolved from
+  the fitted angle with a gap guard.
 - `tools/requirements-periodic.txt` pinning the periodic-table data packages,
   and a README requirements section with compiler, CMake, Eigen and Boost
   floors and the explicit supported point-group list.
@@ -26,9 +29,11 @@ All notable changes to `molecula` are recorded here.
 - The CMake package version accepts the same minor version only before 1.0.
 - Mass-property and nuclear-repulsion overflows and eigensolver failures
   report `kNumericalFailure` instead of `kInvalidArgument`.
-- The periodic-table provenance in `THIRD_PARTY_NOTICES.md` cites the public
-  `myamlak/bladawiec` tag `v0.1.0`, the pinned data packages and full
-  literature references.
+- The periodic-table provenance in `THIRD_PARTY_NOTICES.md` and the generated
+  table header cite the public `myamlak/bladawiec` tag `v0.1.0`, the pinned
+  data packages and separate literature references for isotope masses
+  (Audi & Wapstra 1995), standard atomic weights (Coplen 2001) and natural
+  isotope abundances (Rosman & Taylor 1998).
 
 ## [0.4.0] - 2026-12-27
 
