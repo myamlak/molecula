@@ -78,6 +78,10 @@ molecula::Result<molecula::molecule::Molecule> MakeS6Synthetic();
 /// Eight identical atoms on the S8 orbit of a generic seed: pure S8.
 molecula::Result<molecula::molecule::Molecule> MakeS8Synthetic();
 
+/// Twenty identical atoms on the D5d orbit of a generic seed (C5, a
+/// perpendicular C2 and inversion): D5d, with an S10 improper rotation.
+molecula::Result<molecula::molecule::Molecule> MakeD5dSynthetic();
+
 /// Twelve identical atoms on the T orbit of a generic seed: pure T.
 molecula::Result<molecula::molecule::Molecule> MakeTSynthetic();
 

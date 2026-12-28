@@ -11,6 +11,7 @@
 #include <gtest/gtest.h>
 #include <limits>
 #include <numbers>
+#include <string>
 #include <utility>
 #include <vector>
 
@@ -51,6 +52,7 @@ const CorpusCase kCorpus[] = {
     {"S4 synthetic", testing::MakeS4Synthetic, PointGroupName::kS4, PointGroup::kC2},
     {"S6 synthetic", testing::MakeS6Synthetic, PointGroupName::kS6, PointGroup::kCi},
     {"S8 synthetic", testing::MakeS8Synthetic, PointGroupName::kS8, PointGroup::kC2},
+    {"D5d synthetic", testing::MakeD5dSynthetic, PointGroupName::kD5d, PointGroup::kC2h},
     {"T synthetic", testing::MakeTSynthetic, PointGroupName::kT, PointGroup::kD2},
     {"Th synthetic", testing::MakeThSynthetic, PointGroupName::kTh, PointGroup::kD2h},
 };
@@ -375,7 +377,7 @@ TEST(DetectionTest, AnalysisCarriesTheExactSourceGeometryAndOrder) {
     EXPECT_EQ(linearAnalysis->sourceGeometryOrder.size(), hydrogenFluoride->AtomCount());
 }
 
-TEST(DetectionTest, S2nCoverageStopsAtTheEightfoldBoundary) {
+TEST(DetectionTest, HigherImproperRotationsAreNamedOrRefused) {
     const auto s8 = testing::MakeS8Synthetic();
     ASSERT_TRUE(s8.has_value());
     const auto s8Analysis = DetectPointGroup(*s8);
@@ -386,20 +388,34 @@ TEST(DetectionTest, S2nCoverageStopsAtTheEightfoldBoundary) {
     for (const auto& element : s8Analysis->elements)
     {
         hasS8 = hasS8 || (element.kind == OperationKind::kImproper && element.order == 8);
-        EXPECT_LE(element.order, 8);
     }
 
     EXPECT_TRUE(hasS8);
 
-    // An S10 orbit is outside the 2n = 4, 6, 8 test set. Only its proper C5
-    // rotation is recognized, so it is named by that supported subgroup and
-    // reduces to C1 rather than being reported as D5d.
+    // D5d needs S10; it is detected in full and records the S10 element.
+    const auto d5d = testing::MakeD5dSynthetic();
+    ASSERT_TRUE(d5d.has_value()) << d5d.error().message;
+    const auto d5dAnalysis = DetectPointGroup(*d5d);
+    ASSERT_TRUE(d5dAnalysis.has_value()) << d5dAnalysis.error().message;
+    EXPECT_EQ(d5dAnalysis->group, PointGroupName::kD5d);
+    EXPECT_EQ(d5dAnalysis->computational, PointGroup::kC2h);
+    bool hasS10 = false;
+
+    for (const auto& element : d5dAnalysis->elements)
+    {
+        hasS10 = hasS10 || (element.kind == OperationKind::kImproper && element.order == 10);
+    }
+
+    EXPECT_TRUE(hasS10);
+
+    // A pure S10 orbit has no supported group name: it is refused with
+    // kUnsupported instead of being silently named by a subgroup.
     const auto s10 = MakeS10Synthetic();
     ASSERT_TRUE(s10.has_value());
     const auto s10Analysis = DetectPointGroup(*s10);
-    ASSERT_TRUE(s10Analysis.has_value());
-    EXPECT_EQ(s10Analysis->group, PointGroupName::kC5);
-    EXPECT_EQ(s10Analysis->computational, PointGroup::kC1);
+    ASSERT_FALSE(s10Analysis.has_value());
+    EXPECT_EQ(s10Analysis.error().code, ErrorCode::kUnsupported);
+    EXPECT_NE(s10Analysis.error().message.find("S10"), std::string::npos);
 }
 
 TEST(DetectionTest, PermutationEnumerationCapIsNamedAndBounded) {

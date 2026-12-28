@@ -231,7 +231,18 @@ TEST(MassPropertiesTest, RejectsOverflowingRepulsionDistance) {
     ASSERT_TRUE(molecule);
     auto repulsion = NuclearRepulsionEnergy(*molecule);
     ASSERT_FALSE(repulsion);
-    EXPECT_EQ(repulsion.error().code, ErrorCode::kInvalidArgument);
+    EXPECT_EQ(repulsion.error().code, ErrorCode::kNumericalFailure);
+}
+
+TEST(MassPropertiesTest, RejectsOverflowingMassProperties) {
+    auto molecule = Molecule::Create({Atom{"H", 1, 1e200}, Atom{"H", 1, 1e200}},
+                                     {Vec3{-1e100, 0.0, 0.0}, Vec3{1e100, 0.0, 0.0}},
+                                     0,
+                                     1);
+    ASSERT_TRUE(molecule);
+    auto properties = ComputeMassProperties(*molecule);
+    ASSERT_FALSE(properties);
+    EXPECT_EQ(properties.error().code, ErrorCode::kNumericalFailure);
 }
 
 } // namespace

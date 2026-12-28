@@ -36,6 +36,17 @@ anharmonic vibrational evaluation. It has no runtime dependency on qcx.
 
 ## Build
 
+### Requirements
+
+- CMake 3.27 or newer, and a generator such as Ninja (Ninja is optional; any
+  CMake generator works).
+- A C++23 compiler and standard library with `std::expected`: GCC 12+, Clang
+  16+ (with libc++ 16+ or libstdc++ 12+), or MSVC 19.33+ (Visual Studio 2022
+  17.3+). CI builds with GCC, Clang 21, Apple Clang and MSVC.
+- Eigen3 3.4+ only for the optional mass and symmetry components.
+- Boost headers (Boost.Graph) only for the optional connectivity adapter; the
+  adapter uses no compiled Boost component.
+
 The molecule and CSR connectivity targets require only a C++23 standard library
 implementation. Eigen3 3.4+ is needed only for mass and symmetry; Boost.Graph
 is needed only for the optional connectivity adapter. The optional components
@@ -56,7 +67,7 @@ ctest --test-dir build --output-on-failure
 | `MOLECULA_BUILD_SYMMETRY` | `OFF` | Eigen-backed point groups, tables and SALCs; requires `MOLECULA_BUILD_MASS`. |
 | `MOLECULA_BUILD_BASISSET` | `OFF` | NWChem basis/ECP parser; no corpus needed to build or test. |
 | `MOLECULA_BUILD_BOOST_ADAPTER` | `OFF` | Boost.Graph adapter; requires `MOLECULA_BUILD_CONNECTIVITY`. |
-| `MOLECULA_BUILD_TESTS` | `ON` | Builds tests. With tests ON and no installed GTest package, configure fetches pinned GoogleTest v1.17.0. Set `OFF` for an install-only, no-network build. |
+| `MOLECULA_BUILD_TESTS` | `ON` top-level, `OFF` as a subproject | Builds tests. A consumer that pulls molecula in with `add_subdirectory` or `FetchContent` gets no tests and no configure-time download unless it sets this option `ON`. With tests ON and no installed GTest package, configure fetches pinned GoogleTest v1.17.0. Set `OFF` for an install-only, no-network build. |
 | `MOLECULA_WARNINGS_AS_ERRORS` | `OFF` | Adds `-Werror` (GCC/Clang) or `/WX` (MSVC); CI enables it. |
 | `MOLECULA_FORCE_FLOAT_FALLBACK` | `OFF` | Forces the locale-independent numeric-parser fallback instead of `std::from_chars` for floating point. |
 
@@ -74,8 +85,12 @@ ctest --test-dir build-opt --output-on-failure
 
 The Boost adapter requires connectivity, and symmetry requires mass. The
 symmetry detector names the supported finite point groups and linear `C∞v` and
-`D∞h`, reduces them to the eight Abelian computational groups, tests improper
-`S2n` rotations for `2n = 4, 6, 8`, and caps permutation enumeration at 256
+`D∞h`: `C1`, `Ci`, `Cs`; `Cn`, `Cnv`, `Cnh`, `Dn`, `Dnh` and `Dnd` for
+`n = 2..8`; the pure improper groups `S4`, `S6` and `S8`; and `T`, `Td`, `Th`,
+`O`, `Oh`, `I` and `Ih`. It reduces them to the eight Abelian computational
+groups, tests improper `S2n` rotations for `2n = 4, 6, 8, 10, 12, 14, 16` (so
+`D5d` through `D8d` are reachable), refuses a pure `S10`, `S12`, `S14` or `S16`
+group with a named unsupported error, and caps permutation enumeration at 256
 candidates. Its SALCs are atom-space SALCs of the computational Abelian
 subgroup, not AO or integral symmetry reductions. Enable the basis/ECP parser
 with `-DMOLECULA_BUILD_BASISSET=ON`. To exercise the locale-independent
@@ -112,7 +127,10 @@ cmake --build build-consumer --parallel
 Expected consumer output: `atoms=2 electrons=2`. Add the optional component
 flags to the install build above to install and consume those targets as well;
 `examples/consumer/optional_main.cpp` is built as
-`molecula-optional-consumer` when all optional targets are present.
+`molecula-optional-consumer` when all optional targets are present. An install
+ships every public header under `include/molecula/`; only targets for the
+components enabled at configure time are exported and linkable. Before 1.0,
+`find_package(molecula 0.4 ...)` accepts the same minor version only.
 
 ## Optional component examples
 

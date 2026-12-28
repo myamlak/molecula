@@ -28,10 +28,15 @@ inline constexpr double kDefaultLinearityThreshold = 1e-6;
 
 /// Compute mass properties for a validated molecule.
 /// The linearity threshold must be finite and in [0, 1).
+/// \returns The mass properties, or kInvalidArgument for an invalid threshold
+/// or malformed storage, or kNumericalFailure when the mass-weighted
+/// coordinates or inertia tensor overflow or the eigensolver fails.
 [[nodiscard]] Result<MassProperties> ComputeMassProperties(
     const molecule::Molecule& molecule, double linearityThreshold = kDefaultLinearityThreshold);
 
 /// Compute nuclear repulsion energy in Hartree using atomic numbers.
+/// \returns The energy, or kInvalidArgument for a non-positive inter-nuclear
+/// distance, or kNumericalFailure when the distance or energy overflows.
 [[nodiscard]] Result<double> NuclearRepulsionEnergy(const molecule::Molecule& molecule);
 
 } // namespace molecula::mass

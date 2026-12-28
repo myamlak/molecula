@@ -400,6 +400,25 @@ molecula::Result<molecula::molecule::Molecule> MakeS8Synthetic() {
     return MakeS2nSynthetic(S2nKind::kS8);
 }
 
+molecula::Result<molecula::molecule::Molecule> MakeD5dSynthetic() {
+    // D5d = <C5(z), C2(x), i>: the 20-element orbit of a generic seed.
+    const Eigen::Matrix3d c5 =
+        Eigen::AngleAxisd(2.0 * std::numbers::pi / 5.0, Eigen::Vector3d::UnitZ())
+            .toRotationMatrix();
+    const Eigen::Matrix3d c2x =
+        Eigen::AngleAxisd(std::numbers::pi, Eigen::Vector3d::UnitX()).toRotationMatrix();
+    const Eigen::Matrix3d inversion = -Eigen::Matrix3d::Identity();
+    const auto apply = [](const Eigen::Matrix3d& m, const std::array<double, 3>& p) {
+        const Eigen::Vector3d image = m * Eigen::Vector3d(p[0], p[1], p[2]);
+        return std::array<double, 3>{image.x(), image.y(), image.z()};
+    };
+    return MakeOrbitMolecule(CloseUnder(
+        {{1.0, 0.7, 0.4}},
+        {[&apply, &c5](const std::array<double, 3>& p) { return apply(c5, p); },
+         [&apply, &c2x](const std::array<double, 3>& p) { return apply(c2x, p); },
+         [&apply, &inversion](const std::array<double, 3>& p) { return apply(inversion, p); }}));
+}
+
 molecula::Result<molecula::molecule::Molecule> MakeTSynthetic() {
     // T = <C2(z), C3((1,1,1)/sqrt(3))>: the 12-element orbit of a generic
     // seed (tetrahedron rotations), no mirrors, no inversion.

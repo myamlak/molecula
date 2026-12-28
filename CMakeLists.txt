@@ -1,14 +1,11 @@
 cmake_minimum_required(VERSION 3.27)
 project(molecula VERSION 0.4.0 LANGUAGES CXX)
 
-set(CMAKE_CXX_STANDARD 23)
-set(CMAKE_CXX_STANDARD_REQUIRED ON)
 include(GNUInstallDirs)
 include(CMakePackageConfigHelpers)
-include(CTest)
 
-# molecula is also consumed as static archives inside qcx's optional unified
-# shared image; compile every archive as PIC so that consumer mode is viable.
+# The optional components may also be consumed as static archives inside a
+# shared library; compile every archive as PIC so that consumer mode is viable.
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 
 option(MOLECULA_BUILD_MASS "Build Eigen-backed mass properties" OFF)
@@ -16,7 +13,14 @@ option(MOLECULA_BUILD_CONNECTIVITY "Build standard-library covalent-radius conne
 option(MOLECULA_BUILD_SYMMETRY "Build Eigen-backed point-group/SALC support" OFF)
 option(MOLECULA_BUILD_BASISSET "Build the NWChem basis/ECP parser" OFF)
 option(MOLECULA_BUILD_BOOST_ADAPTER "Build the optional Boost.Graph adapter" OFF)
-option(MOLECULA_BUILD_TESTS "Build tests" ON)
+# Tests default ON only when molecula is the top-level project. A consumer that
+# pulls it in through FetchContent or add_subdirectory gets no tests and no
+# configure-time GoogleTest download unless it opts in explicitly.
+set(_moleculaTestsDefault OFF)
+if (PROJECT_IS_TOP_LEVEL)
+    set(_moleculaTestsDefault ON)
+endif()
+option(MOLECULA_BUILD_TESTS "Build tests" ${_moleculaTestsDefault})
 option(MOLECULA_FORCE_FLOAT_FALLBACK "Force the locale-independent ParseDouble fallback" OFF)
 option(MOLECULA_WARNINGS_AS_ERRORS "Treat compiler warnings as errors" OFF)
 
@@ -100,7 +104,7 @@ if (MOLECULA_BUILD_SYMMETRY)
 endif()
 
 if (MOLECULA_BUILD_BOOST_ADAPTER)
-    find_package(Boost CONFIG REQUIRED COMPONENTS graph)
+    find_package(Boost CONFIG REQUIRED)
     add_library(molecula_connectivity_boost src/connectivity/boost_adapter.cpp)
     add_library(molecula::connectivity_boost ALIAS molecula_connectivity_boost)
     set_target_properties(molecula_connectivity_boost
@@ -110,7 +114,7 @@ if (MOLECULA_BUILD_BOOST_ADAPTER)
         $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
         $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>)
     target_link_libraries(molecula_connectivity_boost
-        PUBLIC molecula::connectivity Boost::graph)
+        PUBLIC molecula::connectivity Boost::headers)
     molecula_apply_warnings(molecula_connectivity_boost)
     list(APPEND _molecula_targets molecula_connectivity_boost)
     set(_molecula_need_boost ON)
@@ -190,7 +194,7 @@ configure_package_config_file(
 write_basic_package_version_file(
     ${CMAKE_CURRENT_BINARY_DIR}/molecula-config-version.cmake
     VERSION ${PROJECT_VERSION}
-    COMPATIBILITY SameMajorVersion)
+    COMPATIBILITY SameMinorVersion)
 
 install(DIRECTORY include/ DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
 install(TARGETS ${_molecula_targets} EXPORT moleculaTargets

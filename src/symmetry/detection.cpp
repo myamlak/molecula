@@ -8,6 +8,7 @@
 #include <limits>
 #include <numbers>
 #include <optional>
+#include <string>
 #include <vector>
 
 namespace molecula::symmetry {
@@ -353,7 +354,7 @@ OpInfo Classify(const Eigen::Matrix3d& transform, double angleTolerance) {
 
     int n = 0;
 
-    for (int candidate = 2; candidate <= 12; ++candidate)
+    for (int candidate = 2; candidate <= 16; ++candidate)
     {
         if (std::abs(theta - 2.0 * std::numbers::pi / static_cast<double>(candidate)) <
             angleTolerance)
@@ -384,6 +385,10 @@ struct AxisFindings {
     bool s4 = false; ///< Verified S4 about the direction.
     bool s6 = false; ///< Verified S6.
     bool s8 = false; ///< Verified S8.
+    bool s10 = false; ///< Verified S10 about the direction.
+    bool s12 = false; ///< Verified S12.
+    bool s14 = false; ///< Verified S14.
+    bool s16 = false; ///< Verified S16.
     bool mirror = false; ///< Verified mirror with this normal.
 };
 
@@ -596,7 +601,8 @@ PointGroupName ClassifyFromFindings(const std::vector<AxisFindings>& findings, b
                                         [&principal](const Eigen::Vector3d& normal) {
                                             return IsParallel(normal, principal.direction);
                                         });
-        const bool hasS2n = principal.s4 || principal.s6 || principal.s8;
+        const bool hasS2n = principal.s4 || principal.s6 || principal.s8 || principal.s10 ||
+                            principal.s12 || principal.s14 || principal.s16;
         const std::size_t perpC2Count = static_cast<std::size_t>(
             std::count_if(c2AxisIndices.begin(),
                           c2AxisIndices.end(),
@@ -636,7 +642,14 @@ PointGroupName ClassifyFromFindings(const std::vector<AxisFindings>& findings, b
                 return PointGroupName::kS6;
             }
 
-            return PointGroupName::kS8;
+            if (principal.s8)
+            {
+                return PointGroupName::kS8;
+            }
+
+            // Pure S10/S12/S14/S16 groups have no PointGroupName; the caller
+            // refuses them before classification.
+            return PointGroupName::kC1;
         }
 
         if (perpC2Count >= 2)
@@ -706,6 +719,57 @@ PointGroupName ClassifyFromFindings(const std::vector<AxisFindings>& findings, b
     return PointGroupName::kC1;
 }
 
+/// A pure Sn group with an even n above 8 (S10, S12, S14, S16) has no
+/// PointGroupName in the supported set. Returns the refusal message when the
+/// findings describe one; nullopt otherwise.
+std::optional<std::string> UnsupportedPureImproper(const std::vector<AxisFindings>& findings) {
+    std::size_t principalIndex = 0;
+    std::vector<std::size_t> c2AxisIndices;
+    std::size_t higherOrderCount = 0;
+
+    for (std::size_t k = 0; k < findings.size(); ++k)
+    {
+        if (findings[k].maxRotationOrder >= 3)
+        {
+            ++higherOrderCount;
+            principalIndex = k;
+        } else if (findings[k].maxRotationOrder == 2)
+        { c2AxisIndices.push_back(k); }
+    }
+
+    if (higherOrderCount != 1)
+    {
+        return std::nullopt;
+    }
+
+    const AxisFindings& principal = findings[principalIndex];
+
+    if (!(principal.s10 || principal.s12 || principal.s14 || principal.s16) || principal.s4 ||
+        principal.s6 || principal.s8)
+    {
+        return std::nullopt;
+    }
+
+    const bool sigmaH =
+        std::any_of(findings.begin(), findings.end(), [&principal](const AxisFindings& finding) {
+            return finding.mirror && IsParallel(finding.direction, principal.direction);
+        });
+    const std::size_t perpC2Count = static_cast<std::size_t>(std::count_if(
+        c2AxisIndices.begin(), c2AxisIndices.end(), [&findings, &principal](const std::size_t k) {
+            return !IsParallel(findings[k].direction, principal.direction);
+        }));
+
+    if (sigmaH || perpC2Count >= 2)
+    {
+        return std::nullopt;
+    }
+
+    const int order = principal.s10 ? 10 : (principal.s12 ? 12 : (principal.s14 ? 14 : 16));
+    return "point group S" + std::to_string(order) +
+           " (pure improper rotation) is not supported; supported pure improper groups are S4, "
+           "S6 and S8";
+}
+
 /// Appends the verified operations to \p elements in deterministic (finding)
 /// order: inversion, rotations, mirrors, improper rotations.
 void RecordElements(const std::vector<AxisFindings>& findings,
@@ -748,6 +812,26 @@ void RecordElements(const std::vector<AxisFindings>& findings,
         if (finding.s8)
         {
             elements.push_back(SymmetryElement{OperationKind::kImproper, 8, finding.direction});
+        }
+
+        if (finding.s10)
+        {
+            elements.push_back(SymmetryElement{OperationKind::kImproper, 10, finding.direction});
+        }
+
+        if (finding.s12)
+        {
+            elements.push_back(SymmetryElement{OperationKind::kImproper, 12, finding.direction});
+        }
+
+        if (finding.s14)
+        {
+            elements.push_back(SymmetryElement{OperationKind::kImproper, 14, finding.direction});
+        }
+
+        if (finding.s16)
+        {
+            elements.push_back(SymmetryElement{OperationKind::kImproper, 16, finding.direction});
         }
     }
 }
@@ -1024,11 +1108,20 @@ Result<SymmetryAnalysis> DetectPointGroup(const molecula::molecule::Molecule& mo
             slot.s4 = slot.s4 || op.order == 4;
             slot.s6 = slot.s6 || op.order == 6;
             slot.s8 = slot.s8 || op.order == 8;
+            slot.s10 = slot.s10 || op.order == 10;
+            slot.s12 = slot.s12 || op.order == 12;
+            slot.s14 = slot.s14 || op.order == 14;
+            slot.s16 = slot.s16 || op.order == 16;
             break;
         case OperationKind::kIdentity:
         case OperationKind::kInversion:
             break;
         }
+    }
+
+    if (const auto unsupported = UnsupportedPureImproper(findings); unsupported.has_value())
+    {
+        return std::unexpected(Unsupported(*unsupported));
     }
 
     // Classification tree ([Cotton1990], psi4-style; the documented

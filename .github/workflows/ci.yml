@@ -238,6 +238,39 @@ jobs:
       - name: Generated periodic table is fresh
         run: python3 tools/periodic/generate_element_table.py --check
 
+  # A consumer that pulls molecula in as a subdirectory must configure and
+  # build without tests, GoogleTest or a configure-time download by default.
+  vendored-consumer:
+    name: vendored-consumer
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - name: Install Ninja
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ninja-build
+      - name: Configure and run a consumer with molecula as a subdirectory
+        shell: bash
+        run: |
+          set -euo pipefail
+          work=$(mktemp -d)
+          mkdir -p "$work/consumer"
+          cat > "$work/CMakeLists.txt" <<'EOF'
+          cmake_minimum_required(VERSION 3.27)
+          project(molecula_vendored_consumer CXX)
+          set(BUILD_TESTING ON)
+          add_subdirectory(molecula)
+          add_executable(probe molecula/examples/consumer/main.cpp)
+          target_compile_features(probe PRIVATE cxx_std_23)
+          target_link_libraries(probe PRIVATE molecula::molecule)
+          EOF
+          cp -r "$PWD" "$work/molecula"
+          cmake -S "$work" -B "$work/build" -G Ninja -DCMAKE_BUILD_TYPE=Release
+          if grep -q 'MOLECULA_BUILD_TESTS:BOOL=ON' "$work/build/CMakeCache.txt"; then
+            echo "vendored MOLECULA_BUILD_TESTS defaulted ON"; exit 1
+          fi
+          cmake --build "$work/build"
+          test "$("$work/build/probe")" = "atoms=2 electrons=2"
+
   # Zero-warning Doxygen documentation gate.
   docs:
     name: docs (zero-warning Doxygen gate)
