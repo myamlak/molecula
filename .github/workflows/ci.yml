@@ -237,6 +237,10 @@ jobs:
         run: git ls-files '*.hpp' '*.h' '*.cpp' | xargs .venv/bin/clang-format --dry-run --Werror
       - name: Generated periodic table is fresh
         run: python3 tools/periodic/generate_element_table.py --check
+      - name: Generated full-group character tables are fresh
+        run: |
+          .venv/bin/python -m pip install --quiet numpy
+          PATH="$PWD/.venv/bin:$PATH" python tools/gen_full_group_tables.py --check
 
   # A consumer that pulls molecula in as a subdirectory must configure and
   # build without tests, GoogleTest or a configure-time download by default.

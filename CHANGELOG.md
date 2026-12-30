@@ -2,6 +2,13 @@
 
 All notable changes to `molecula` are recorded here.
 
+## [Unreleased]
+
+### Added
+
+- `tools/gen_full_group_tables.py`, the generator of `full_group_tables.hpp`,
+  with a `--check` mode that CI runs.
+
 ## [0.5.0] - 2026-12-28
 
 ### Added
