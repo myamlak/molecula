@@ -58,9 +58,12 @@ Usage:
                                                     # matches a fresh generation
 """
 import argparse
-import os
 import re
+import shutil
+import subprocess
 import sys
+import tempfile
+from pathlib import Path
 
 import numpy as np
 
@@ -1631,21 +1634,18 @@ def emit_header(tables):
 
 
 def clang_format(path):
-    """Run clang-format on the emitted header (local-only regeneration tool).
+    """Run clang-format on the emitted header.
 
-    The pre-commit hook blocks staged C++ that is not clang-format-clean,
-    so the generated header must be emitted in the repo's canonical format.
+    clang-format must be on PATH (the source CI job provides the pinned
+    version). Failing loudly matters: without it the generated text is
+    unformatted, so --check would report a misleading mismatch and a
+    regeneration would write a header the format gate rejects.
     """
-    import shutil
-    import subprocess
-
     exe = shutil.which("clang-format")
     if exe is None:
-        vs = (r"C:\Program Files\Microsoft Visual Studio\18\Community" +
-              r"\VC\Tools\Llvm\x64\bin\clang-format.exe")
-        exe = vs if os.path.exists(vs) else None
-    if exe is not None:
-        subprocess.run([exe, "-i", path], check=True)
+        raise SystemExit("clang-format not found on PATH; install it or add it to PATH")
+    style = Path(__file__).resolve().parent.parent / ".clang-format"
+    subprocess.run([exe, f"--style=file:{style}", "-i", path], check=True)
 
 
 def unsigned_zeros(text):
@@ -1667,15 +1667,16 @@ def main():
               f"labels={','.join(t['labels'])}")
 
     header = emit_header(tables) + "\n"
-    out_path = "include/molecula/symmetry/full_group_tables.hpp"
-    tmp_path = out_path + ".tmp"
-    with open(tmp_path, "w", encoding="utf-8", newline="\n") as f:
-        f.write(header)
-    clang_format(tmp_path)
-    with open(tmp_path, "r", encoding="utf-8") as f:
-        formatted = f.read()
+    repo_root = Path(__file__).resolve().parent.parent
+    out_path = repo_root / "include" / "molecula" / "symmetry" / "full_group_tables.hpp"
+    with tempfile.TemporaryDirectory() as temp_dir:
+        tmp_path = Path(temp_dir) / "full_group_tables.hpp"
+        with open(tmp_path, "w", encoding="utf-8", newline="\n") as f:
+            f.write(header)
+        clang_format(str(tmp_path))
+        with open(tmp_path, "r", encoding="utf-8") as f:
+            formatted = f.read()
     if args.check:
-        os.remove(tmp_path)
         with open(out_path, "r", encoding="utf-8") as f:
             committed = f.read()
         # The sign of a zero follows the platform's rounding and has no
@@ -1685,7 +1686,8 @@ def main():
             sys.exit(1)
         print("OK: committed header matches a fresh generation.")
     else:
-        os.replace(tmp_path, out_path)
+        with open(out_path, "w", encoding="utf-8", newline="\n") as f:
+            f.write(formatted)
         print(f"wrote {out_path}")
 
 
